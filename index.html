@@ -769,7 +769,11 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
       }
 
       let state = loadLocalState();
-      let cloudCfg = loadCloudCfg();
+      const DEFAULT_CLOUD = {
+  url: "APNA_SUPABASE_PROJECT_URL_YAHAN",
+  key: "APNA_SUPABASE_ANON_PUBLIC_KEY_YAHAN"
+};
+let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
       let repFilter = "All";
 
       function loadLocalState() {
