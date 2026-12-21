@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>VELOQ — Multi-Tenant Sales & Follow-Up Workspace</title>
+  <style>
+    :root {
+      --navy: #0b132b;
+      --navy-2: #152238;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --emerald: #10b981;
+      --emerald-dark: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    /* HEADER */
+    .app-header {
+      background: #0b132b;
+      color: #fff;
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 14px rgba(11,19,43,0.18);
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: #111f40;
+      border: 1px solid rgba(59,130,246,0.35);
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-row { display: flex; align-items: center; gap: 8px; }
+    .brand-title { font-weight: 800; font-size: 18px; letter-spacing: 0.4px; }
+    .role-badge {
+      background: #065f46;
+      color: #6ee7b7;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .brand-sub { font-size: 12px; color: #94a3b8; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* LAYOUT */
+    .container {
+      max-width: 1240px;
+      margin: 18px auto;
+      padding: 0 16px 56px;
+    }
+    .auth-wrap { max-width: 480px; margin: 28px auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(15,23,42,0.04);
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 18px; font-weight: 800; color: var(--navy); }
+    .card-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* WORKSPACE BANNER */
+    .ws-banner-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .ws-banner-title { font-size: 22px; font-weight: 800; color: var(--navy); }
+    .ws-banner-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* KPI GRID */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+    }
+    .kpi-label { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; color: var(--navy); line-height: 1.1; }
+    .kpi-val.red { color: var(--red); }
+    .kpi-val.green { color: var(--emerald-dark); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    /* TABS */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 11px 8px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #334155;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(11,19,43,0.2);
+    }
+
+    /* FORMS & BUTTONS */
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+      touch-action: manipulation;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: var(--emerald-dark); }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-white { background: #fff; color: var(--navy); border: 1px solid #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
+    .btn-full { width: 100%; }
+
+    /* TOGGLE SWITCH */
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      user-select: none;
+    }
+    .switch-track {
+      width: 40px; height: 22px; border-radius: 999px;
+      background: #cbd5e1; position: relative; transition: 0.2s;
+    }
+    .switch-track.on { background: var(--emerald); }
+    .switch-knob {
+      width: 16px; height: 16px; border-radius: 50%; background: #fff;
+      position: absolute; top: 3px; left: 3px; transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch-track.on .switch-knob { left: 21px; }
+
+    /* GRIDS */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .mgr-console-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 860px) { .mgr-console-grid { grid-template-columns: 1fr; } }
+
+    .sub-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fff;
+    }
+
+    /* GRAPH */
+    .graph-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+    .sync-chip {
+      font-size: 11px; font-weight: 700; color: var(--blue);
+      border: 1px solid #bfdbfe; background: #eff6ff;
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      align-items: end;
+      height: 140px;
+      padding: 12px 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-num { font-size: 12px; font-weight: 800; color: var(--navy); }
+    .bar-rect {
+      width: 100%; max-width: 48px; min-height: 14px;
+      background: linear-gradient(180deg, #2563eb, #1e40af);
+      border-radius: 8px 8px 4px 4px;
+      transition: height 0.25s ease;
+    }
+    .bar-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* FILTERS & LEAD CARDS (REP DESK) */
+    .desk-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .search-input { max-width: 280px; flex: 1; min-width: 180px; }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fpill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fpill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .lead-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fff;
+    }
+    .lead-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .lead-name { font-size: 17px; font-weight: 800; color: var(--navy); }
+    .lead-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .lead-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+    .status-chip {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .sc-hot, .sc-won { background: var(--green-bg); color: var(--emerald-dark); border: 1px solid var(--green-border); }
+    .sc-overdue { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .sc-new { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
+    .sc-followup { background: #fffbeb; color: var(--amber); border: 1px solid #fde68a; }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+    th { background: var(--navy); color: #fff; text-align: left; padding: 11px 12px; font-weight: 700; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    /* WHATSAPP SUMMARY BOX */
+    .wa-box {
+      background: #fef9c3;
+      border: 1px solid #fde047;
+      border-radius: 12px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #1e293b;
+      white-space: pre-wrap;
+      margin: 12px 0;
+    }
+
+    /* ALERTS & LOGS */
+    .alert-box { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; border: 1px solid transparent; }
+    .alert-err { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .alert-ok { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .alert-warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .hint { font-size: 12px; color: var(--muted); background: #f8fafc; border: 1px dashed #cbd5e1; padding: 9px 11px; border-radius: 10px; margin-bottom: 12px; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 13px;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-alert { background: #fee2e2; color: #991b1b; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(11,19,43,0.55);
+      display: grid; place-items: center; padding: 16px; z-index: 60;
+    }
+    .modal {
+      background: #fff; border-radius: 16px; max-width: 580px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-row">
+            <span class="brand-title">VELOQ</span>
+            <span id="headerRoleBadge" class="role-badge hidden"></span>
+          </div>
+          <div class="brand-sub" id="headerSub">Multi-Tenant Sales & Follow-Up SaaS</div>
+        </div>
+      </div>
+      <div class="header-actions" id="headerActions"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- AUTH VIEW -->
+    <section id="authView" class="auth-wrap">
+      <div class="card">
+        <div class="card-title">VELOQ Access</div>
+        <div class="card-sub">Role-locked workspace login with cloud sync & seat-limit monitoring</div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-role="rep" aria-selected="true">Sales Rep</button>
+          <button type="button" class="tab-btn" data-role="manager" aria-selected="false">Store Manager</button>
+          <button type="button" class="tab-btn" data-role="founder" aria-selected="false">Founder CMS</button>
+        </div>
+
+        <div id="authMessage" class="alert-box hidden"></div>
+
+        <!-- REP LOGIN -->
+        <form id="repLoginForm">
+          <div class="field">
+            <label for="repBizId">Business ID</label>
+            <input id="repBizId" type="text" value="apex-tech" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="repPin">Rep PIN</label>
+            <input id="repPin" type="password" value="1122" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="repNameSelect">Assigned Rep Name (Workspace Scoped)</label>
+            <select id="repNameSelect" required></select>
+          </div>
+          <div class="field">
+            <label for="repDeviceLabel">Device Label</label>
+            <input id="repDeviceLabel" type="text" placeholder="e.g., Android Chrome - Counter 1" />
+          </div>
+          <div class="hint" id="cloudHint">Demo: <strong>apex-tech</strong> / Rep PIN <strong>1122</strong>. Connect Supabase in Founder CMS to sync workspaces, PINs, leads & seat limits across all phones.</div>
+          <button type="submit" class="btn btn-primary btn-full">Enter Sales Rep Portal</button>
+        </form>
+
+        <!-- MANAGER LOGIN -->
+        <form id="mgrLoginForm" class="hidden">
+          <div class="field">
+            <label for="mgrBizId">Business ID</label>
+            <input id="mgrBizId" type="text" value="apex-tech" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="mgrPin">Manager PIN</label>
+            <input id="mgrPin" type="password" value="4455" autocomplete="off" required />
+          </div>
+          <div class="hint">Demo: <strong>apex-tech</strong> / Manager PIN <strong>4455</strong>.</div>
+          <button type="submit" class="btn btn-primary btn-full">Enter Store Manager Portal</button>
+        </form>
+
+        <!-- FOUNDER LOGIN -->
+        <form id="founderLoginForm" class="hidden">
+          <div class="field">
+            <label for="founderEmail">Founder Admin ID</label>
+            <input id="founderEmail" type="email" value="admin@veloq.in" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label for="founderPass">Password</label>
+            <input id="founderPass" type="password" value="veloq123" autocomplete="off" required />
+          </div>
+          <div class="hint">Demo: <strong>admin@veloq.in</strong> / <strong>veloq123</strong>.</div>
+          <button type="submit" class="btn btn-dark btn-full">Enter Founder CMS</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- SALES REP DESK VIEW (RESTORED UI) -->
+    <section id="repView" class="hidden">
+      <div class="card">
+        <div class="ws-banner-label">Active Isolated Workspace</div>
+        <div class="ws-banner-title" id="repWsTitle">Apex Tech Store - Nagpur</div>
+        <div class="ws-banner-meta" id="repWsMeta"></div>
+      </div>
+
+      <div class="grid-4" id="repKpis"></div>
+
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div class="card-title">Sales Rep Lead Desk</div>
+            <div class="card-sub">Update status, notes, and follow-up date, then click Submit to sync Manager sheet live</div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-white btn-sm hidden" id="repViewPriceBtn">View Price List</button>
+            <button type="button" class="btn btn-primary btn-sm" id="addWalkInBtn">+ Add Walk-In Lead</button>
+          </div>
+        </div>
+
+        <div id="repToast" class="alert-box hidden" style="margin-top:12px"></div>
+
+        <div class="desk-toolbar">
+          <input id="repSearch" class="search-input" type="text" placeholder="Search customer, item, phone..." />
+          <div class="filter-pills" id="repFilters">
+            <button type="button" class="fpill active" data-filter="All">All</button>
+            <button type="button" class="fpill" data-filter="New">New</button>
+            <button type="button" class="fpill" data-filter="Follow-Up">Follow-Up</button>
+            <button type="button" class="fpill" data-filter="Hot">Hot</button>
+            <button type="button" class="fpill" data-filter="Overdue">Overdue</button>
+          </div>
+        </div>
+
+        <div class="grid-2" id="repLeadCards"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">8 PM WhatsApp Daily Summary</div>
+        <div class="card-sub" id="repWaSub"></div>
+        <div class="wa-box" id="repWaBox"></div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-dark btn-sm" id="repCopyWa">Copy Report Text</button>
+          <a class="btn btn-emerald btn-sm" id="repOpenWa" target="_blank" rel="noopener">Open WhatsApp Draft</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORE MANAGER CONSOLE (RESTORED UI) -->
+    <section id="managerView" class="hidden">
+      <div class="card">
+        <div class="ws-banner-label">Active Isolated Workspace</div>
+        <div class="ws-banner-title" id="mgrWsTitle">Apex Tech Store - Nagpur</div>
+        <div class="ws-banner-meta" id="mgrWsMeta"></div>
+      </div>
+
+      <div class="grid-4" id="mgrKpis"></div>
+
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div class="card-title">Store Manager Live Console</div>
+            <div class="card-sub">Live Excel-style sheet updates immediately when Reps click Submit • Toggle Price List anytime</div>
+          </div>
+          <div class="row-actions" style="align-items:center">
+            <div class="toggle-pill" id="mgrPriceToggleBtn" role="switch" aria-checked="false" tabindex="0">
+              <span class="switch-track" id="mgrPriceTrack"><span class="switch-knob"></span></span>
+              <span>Price List</span>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" id="openPriceModalBtn">Manage Price List & PINs</button>
+          </div>
+        </div>
+
+        <div id="mgrToast" class="alert-box hidden" style="margin-top:12px"></div>
+
+        <div class="mgr-console-grid">
+          <div class="sub-card">
+            <div class="graph-header">
+              <div>
+                <div style="font-size:15px;font-weight:800;color:var(--navy)">Time-to-Time Submission Graph</div>
+                <div style="font-size:12px;color:var(--muted)">Bar + SVG trend synced with Rep submissions</div>
+              </div>
+              <span class="sync-chip">Live Sync</span>
+            </div>
+            <div class="bar-chart" id="mgrBarChart"></div>
+            <svg id="mgrTrendSvg" viewBox="0 0 600 70" style="width:100%;height:70px;margin-top:6px"></svg>
+          </div>
+
+          <div class="sub-card">
+            <div style="font-size:15px;font-weight:800;color:var(--navy);margin-bottom:4px">Reset Sales Rep PIN</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Reps cannot self-change PINs. Update this store's Rep PIN here.</div>
+            <form id="mgrPinResetForm">
+              <div class="field">
+                <label for="mgrNewRepPin">New Rep PIN</label>
+                <input id="mgrNewRepPin" type="text" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Update Rep PIN</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="card-title">Live Excel-Style Lead Sheet</div>
+          <span style="font-size:13px;font-weight:700;color:var(--muted)" id="mgrRowCount">0 rows</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th><th>Phone</th><th>Need / Item</th><th>Rep</th><th>Status</th><th>Value (₹)</th><th>Next Follow-Up</th><th>Submitted</th>
+              </tr>
+            </thead>
+            <tbody id="mgrLeadsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">8 PM WhatsApp Daily Summary</div>
+        <div class="card-sub" id="mgrWaSub"></div>
+        <div class="wa-box" id="mgrWaBox"></div>
+        <div class="row-actions">
+          <button type="button" class="btn btn-dark btn-sm" id="mgrCopyWa">Copy Report Text</button>
+          <a class="btn btn-emerald btn-sm" id="mgrOpenWa" target="_blank" rel="noopener">Open WhatsApp Draft</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOUNDER CMS -->
+    <section id="founderView" class="hidden">
+      <div class="grid-4" id="founderKpis"></div>
+
+      <!-- MULTI-DEVICE CLOUD SYNC CARD -->
+      <div class="card">
+        <div class="card-title">Multi-Device Cloud Sync (Supabase)</div>
+        <div class="card-sub">Paste your Supabase Project URL & anon key once to sync workspaces, PINs, leads, and 2-device seat limits across all phones</div>
+        <div id="syncStatusBox" class="alert-box alert-warn">Currently running in Local Demo Mode (changes stay only on this phone). Connect Supabase below for real cross-phone sync.</div>
+        <form id="cloudConfigForm" class="grid-2" style="gap:10px;align-items:end">
+          <div class="field" style="margin-bottom:0">
+            <label for="sbUrl">Supabase Project URL</label>
+            <input id="sbUrl" type="url" placeholder="https://xyz.supabase.co" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="sbKey">Supabase Anon Public Key</label>
+            <input id="sbKey" type="text" placeholder="eyJhbGciOi..." />
+          </div>
+          <div class="row-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Connect & Sync Now</button>
+            <button type="button" class="btn btn-outline btn-sm" id="copySqlBtn">Copy Table SQL</button>
+            <button type="button" class="btn btn-danger btn-sm" id="disconnectCloudBtn">Disconnect</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" id="wsFormTitle">Provision New Business Workspace</div>
+          <div class="card-sub">Create or edit tenant seat limits, rep names, PINs, and WhatsApp target</div>
+          <div id="founderToast" class="alert-box hidden"></div>
+          <form id="wsForm">
+            <input type="hidden" id="wsEditId" />
+            <div class="grid-2" style="gap:10px">
+              <div class="field"><label>Business ID (slug)</label><input id="wsSlug" placeholder="lotus-nagpur" required /></div>
+              <div class="field"><label>Business Name</label><input id="wsName" placeholder="Lotus Electronics" required /></div>
+            </div>
+            <div class="grid-2" style="gap:10px">
+              <div class="field"><label>Rep PIN</label><input id="wsRepPin" value="1122" required /></div>
+              <div class="field"><label>Manager PIN</label><input id="wsMgrPin" value="4455" required /></div>
+            </div>
+            <div class="grid-2" style="gap:10px">
+              <div class="field"><label>Rep Seat Limit</label><input id="wsSeatLimit" type="number" min="1" max="50" value="3" required /></div>
+              <div class="field"><label>Owner WhatsApp</label><input id="wsWhatsapp" value="+91 90000 00000" /></div>
+            </div>
+            <div class="field">
+              <label>Rep Names (comma-separated)</label>
+              <input id="wsReps" value="Rahul, Priya, Aman" required />
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-emerald" id="wsSubmitBtn">Save Workspace</button>
+              <button type="button" class="btn btn-outline hidden" id="wsCancelEdit">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">System Health & Error Logs</div>
+          <div class="card-sub">Seat-limit blocks, workspace changes, and sync alerts</div>
+          <div id="auditLogsList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Provisioned Workspaces</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Business</th><th>ID</th><th>Seats</th><th>Reps</th><th>PINs</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="wsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD WALK-IN LEAD -->
+  <div id="walkInModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="card-title">Add Walk-In Lead</div>
+        <button type="button" class="btn btn-white btn-sm" id="closeWalkInBtn">Close</button>
+      </div>
+      <form id="walkInForm">
+        <div class="grid-2" style="gap:10px">
+          <div class="field"><label>Customer Name</label><input id="wiName" placeholder="e.g., Rohan Deshmukh" required /></div>
+          <div class="field"><label>Phone</label><input id="wiPhone" type="tel" placeholder="9000012345" required /></div>
+        </div>
+        <div class="grid-2" style="gap:10px">
+          <div class="field"><label>Need / Item</label><input id="wiItem" placeholder="e.g., MacBook Air M4" required /></div>
+          <div class="field"><label>Source</label><select id="wiSource"><option>Walk-In</option><option>Instagram Ad</option><option>WhatsApp</option><option>Referral</option></select></div>
+        </div>
+        <div class="grid-2" style="gap:10px">
+          <div class="field"><label>Estimated Value (₹)</label><input id="wiValue" type="number" min="0" value="45000" /></div>
+          <div class="field"><label>Status</label><select id="wiStatus"><option>New</option><option>Follow-Up</option><option>Hot</option><option>Overdue</option></select></div>
+        </div>
+        <div class="grid-2" style="gap:10px">
+          <div class="field"><label>Next Follow-Up Date</label><input id="wiDate" type="date" /></div>
+          <div class="field"><label>Notes</label><input id="wiNotes" placeholder="e.g., Fresh enquiry" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save & Sync Lead</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAGER PRICE LIST & PINS -->
+  <div id="priceModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="card-title">Manage Price List & PINs</div>
+        <button type="button" class="btn btn-white btn-sm" id="closePriceModalBtn">Close</button>
+      </div>
+      <form id="priceAddForm" style="margin-bottom:14px">
+        <div class="grid-2" style="gap:8px">
+          <div class="field"><label>SKU</label><input id="pSku" placeholder="AC-15" /></div>
+          <div class="field"><label>Category</label><input id="pCat" placeholder="Cooling" /></div>
+        </div>
+        <div class="grid-2" style="gap:8px">
+          <div class="field"><label>Item Name</label><input id="pName" placeholder="1.5T Inverter AC" required /></div>
+          <div class="field"><label>Price (₹)</label><input id="pPrice" type="number" min="0" placeholder="38500" required /></div>
+        </div>
+        <div class="field"><label>Bulk Paste (SKU,Category,Item,Price — one per line)</label><textarea id="pBulk" rows="2" placeholder="TV-55,Display,55in 4K TV,54000"></textarea></div>
+        <div class="row-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Save Item</button>
+          <button type="button" id="pBulkBtn" class="btn btn-white btn-sm">Import Bulk</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table style="min-width:460px">
+          <thead><tr><th>SKU</th><th>Item</th><th>Price (₹)</th><th>Action</th></tr></thead>
+          <tbody id="mgrPriceBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REP PRICE LIST VIEW -->
+  <div id="repPriceModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="card-title">Store Price List</div>
+        <button type="button" class="btn btn-white btn-sm" id="closeRepPriceBtn">Close</button>
+      </div>
+      <div id="repPriceModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const STORAGE_KEY = "veloq_state_v2";
+      const CLOUD_KEY = "veloq_cloud_cfg_v1";
+      const FOUNDER_CREDS = { email: "admin@veloq.in", pass: "veloq123" };
+
+      const SETUP_SQL = `create table if not exists public.veloq_kv (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz default now()
+);
+alter table public.veloq_kv enable row level security;
+create policy "veloq_public_read" on public.veloq_kv for select using (true);
+create policy "veloq_public_write" on public.veloq_kv for insert with check (true);
+create policy "veloq_public_update" on public.veloq_kv for update using (true);`;
+
+      function uid(prefix) { return prefix + "_" + Math.random().toString(36).slice(2, 9); }
+      function nowTime() { return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+
+      function defaultState() {
+        return {
+          workspaces: [
+            {
+              id: "ws_apex",
+              slug: "apex-tech",
+              name: "Apex Tech Store - Nagpur",
+              repPin: "1122",
+              mgrPin: "4455",
+              seatLimit: 3,
+              reps: ["Rahul", "Priya", "Aman"],
+              whatsapp: "+91 90000 00000",
+              priceListEnabled: false,
+              activeSeats: []
+            }
+          ],
+          leads: [
+            { id: "ld_1", wsSlug: "apex-tech", customer: "Amit Kulkarni", phone: "9000010001", item: "MacBook Air M3 EMI", source: "Instagram Ad", rep: "Rahul", status: "Hot", value: 114900, date: "2026-12-05", notes: "Visiting evening", submitted: "18:10" },
+            { id: "ld_2", wsSlug: "apex-tech", customer: "Sneha Joshi", phone: "9000010002", item: "iPhone Exchange", source: "WhatsApp", rep: "Rahul", status: "Overdue", value: 65000, date: "2026-12-04", notes: "Needs quote", submitted: "15:20" },
+            { id: "ld_3", wsSlug: "apex-tech", customer: "Vikram Nair", phone: "9000010003", item: '65" 4K TV Demo', source: "Walk-In", rep: "Priya", status: "Overdue", value: 78990, date: "2026-12-06", notes: "Call tomorrow", submitted: "17:05" },
+            { id: "ld_4", wsSlug: "apex-tech", customer: "Pooja Verma", phone: "9000010004", item: "Gaming Laptop", source: "Instagram Ad", rep: "Priya", status: "Overdue", value: 92000, date: "2026-12-03", notes: "Comparing EMI", submitted: "14:40" },
+            { id: "ld_5", wsSlug: "apex-tech", customer: "Siddharth Rao", phone: "9000010005", item: "Split AC 1.5 Ton", source: "Referral", rep: "Aman", status: "Overdue", value: 41500, date: "2026-12-05", notes: "Fresh enquiry", submitted: "19:15" }
+          ],
+          prices: [
+            { id: "pr_1", wsSlug: "apex-tech", sku: "AC-15", category: "Cooling", name: "1.5T Inverter AC", price: 38500 },
+            { id: "pr_2", wsSlug: "apex-tech", sku: "TV-55", category: "Display", name: "55-inch 4K TV", price: 54000 }
+          ],
+          logs: [
+            { id: uid("lg"), level: "OK", event: "Workspace apex-tech initialized (seat limit: 3)", time: nowTime() },
+            { id: uid("lg"), level: "OK", event: "20:00 IST WhatsApp summary queue standing by", time: nowTime() }
+          ],
+          session: null
+        };
+      }
+
+      let state = loadLocalState();
+      let cloudCfg = loadCloudCfg();
+      let repFilter = "All";
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.workspaces) || !parsed.workspaces.length) return defaultState();
+          return parsed;
+        } catch { return defaultState(); }
+      }
+
+      function saveLocalState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function loadCloudCfg() {
+        try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || "null"); } catch { return null; }
+      }
+
+      function saveCloudCfg(cfg) {
+        cloudCfg = cfg;
+        try {
+          if (cfg) localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg));
+          else localStorage.removeItem(CLOUD_KEY);
+        } catch {}
+      }
+
+      async function pullCloudState() {
+        if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
+        try {
+          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv?key=eq.shared_state&select=value`, {
+            headers: { apikey: cloudCfg.key, Authorization: `Bearer ${cloudCfg.key}` }
+          });
+          if (!res.ok) return false;
+          const rows = await res.json();
+          if (rows && rows[0] && rows[0].value && Array.isArray(rows[0].value.workspaces)) {
+            const currentSession = state.session;
+            state = rows[0].value;
+            state.session = currentSession;
+            saveLocalState();
+            return true;
+          }
+          return false;
+        } catch { return false; }
+      }
+
+      async function pushCloudState() {
+        saveLocalState();
+        if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
+        try {
+          const payload = {
+            workspaces: state.workspaces,
+            leads: state.leads,
+            prices: state.prices,
+            logs: state.logs
+          };
+          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv`, {
+            method: "POST",
+            headers: {
+              apikey: cloudCfg.key,
+              Authorization: `Bearer ${cloudCfg.key}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates"
+            },
+            body: JSON.stringify({ key: "shared_state", value: payload, updated_at: new Date().toISOString() })
+          });
+          return res.ok;
+        } catch { return false; }
+      }
+
+      function pushLog(level, event) {
+        state.logs.unshift({ id: uid("lg"), level, event, time: nowTime() });
+        state.logs = state.logs.slice(0, 30);
+        pushCloudState();
+      }
+
+      function getDeviceId() {
+        try {
+          let id = localStorage.getItem("veloq_device_id");
+          if (!id) {
+            id = "dev_" + Math.random().toString(36).slice(2, 11);
+            localStorage.setItem("veloq_device_id", id);
+          }
+          return id;
+        } catch { return "dev_session"; }
+      }
+
+      function findWorkspace(slug) {
+        const clean = (slug || "").trim().toLowerCase();
+        return state.workspaces.find(w => w.slug.toLowerCase() === clean) || null;
+      }
+
+      function showAlert(el, msg, type) {
+        el.textContent = msg;
+        el.className = "alert-box " + (type === "err" ? "alert-err" : type === "warn" ? "alert-warn" : "alert-ok");
+        el.classList.remove("hidden");
+      }
+
+      function hideAlert(el) { el.classList.add("hidden"); }
+      function escapeHtml(str) {
+        return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+      }
+
+      function formatSummary(ws) {
+        const wsLeads = state.leads.filter(l => l.wsSlug === ws.slug);
+        const hotCount = wsLeads.filter(l => l.status === "Hot").length;
+        const callsDone = wsLeads.filter(l => l.status === "Hot" || l.status === "Follow-Up" || l.status === "Won").length;
+        const overdue = wsLeads.filter(l => l.status === "Overdue");
+        const repBreakdown = (ws.reps || []).map(r => `${r}: ${overdue.filter(l => l.rep === r).length}`).join(", ");
+        return `*${ws.name} — 8 PM Daily Report*
+• Total Leads: *${wsLeads.length}*
+• Calls Done: *${callsDone}* (incl. *${hotCount}* Hot)
+• Overdue Follow-Ups: *${overdue.length}*${repBreakdown ? ` (${repBreakdown})` : ""}
+
+Reply STOP to opt out.`;
+      }
+
+      // AUTH TABS
+      const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+      const repForm = document.getElementById("repLoginForm");
+      const mgrForm = document.getElementById("mgrLoginForm");
+      const fndForm = document.getElementById("founderLoginForm");
+      const authMsg = document.getElementById("authMessage");
+      const repNameSelect = document.getElementById("repNameSelect");
+      const repBizInput = document.getElementById("repBizId");
+
+      function populateRepSelect() {
+        const ws = findWorkspace(repBizInput.value);
+        const reps = ws && Array.isArray(ws.reps) && ws.reps.length ? ws.reps : ["Rahul", "Priya", "Aman"];
+        const cur = repNameSelect.value;
+        repNameSelect.innerHTML = reps.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
+        if (cur && reps.includes(cur)) repNameSelect.value = cur;
+      }
+
+      function setAuthTab(role) {
+        tabBtns.forEach(b => {
+          const active = b.dataset.role === role;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        repForm.classList.toggle("hidden", role !== "rep");
+        mgrForm.classList.toggle("hidden", role !== "manager");
+        fndForm.classList.toggle("hidden", role !== "founder");
+        hideAlert(authMsg);
+        if (role === "rep") populateRepSelect();
+      }
+
+      tabBtns.forEach(btn => {
+        let lastTouch = 0;
+        btn.addEventListener("touchend", e => { e.preventDefault(); lastTouch = Date.now(); setAuthTab(btn.dataset.role); }, { passive: false });
+        btn.addEventListener("click", () => { if (Date.now() - lastTouch < 400) return; setAuthTab(btn.dataset.role); });
+      });
+
+      repBizInput.addEventListener("input", populateRepSelect);
+      repBizInput.addEventListener("change", populateRepSelect);
+      populateRepSelect();
+
+      // LOGIN HANDLERS
+      repForm.addEventListener("submit", async e => {
+        e.preventDefault();
+        await pullCloudState();
+        populateRepSelect();
+        const slug = repBizInput.value.trim().toLowerCase();
+        const pin = document.getElementById("repPin").value.trim();
+        const repName = repNameSelect.value || "Rahul";
+        const label = document.getElementById("repDeviceLabel").value.trim() || navigator.platform || "Phone Browser";
+        const ws = findWorkspace(slug);
+        if (!ws) return showAlert(authMsg, "Workspace not found for that Business ID.", "err");
+        if (String(ws.repPin) !== pin) return showAlert(authMsg, "Invalid Rep PIN for this workspace.", "err");
+
+        const devId = getDeviceId();
+        ws.activeSeats = ws.activeSeats || [];
+        const existing = ws.activeSeats.find(s => s.deviceId === devId);
+        if (!existing && ws.activeSeats.length >= Number(ws.seatLimit || 3)) {
+          pushLog("ALERT", `Seat limit (${ws.seatLimit}) exceeded on ${ws.slug} by ${repName} (${label})`);
+          return showAlert(authMsg, `Seat limit reached (${ws.seatLimit} active devices). Contact Store Manager or Founder CMS.`, "err");
+        }
+        if (!existing) ws.activeSeats.push({ deviceId: devId, repName, label, since: nowTime() });
+        else { existing.repName = repName; existing.label = label; }
+
+        state.session = { role: "rep", wsSlug: ws.slug, repName };
+        await pushCloudState();
+        render();
+      });
+
+      mgrForm.addEventListener("submit", async e => {
+        e.preventDefault();
+        await pullCloudState();
+        const slug = document.getElementById("mgrBizId").value.trim().toLowerCase();
+        const pin = document.getElementById("mgrPin").value.trim();
+        const ws = findWorkspace(slug);
+        if (!ws) return showAlert(authMsg, "Workspace not found.", "err");
+        if (String(ws.mgrPin) !== pin) return showAlert(authMsg, "Invalid Manager PIN.", "err");
+        state.session = { role: "manager", wsSlug: ws.slug };
+        saveLocalState();
+        render();
+      });
+
+      fndForm.addEventListener("submit", async e => {
+        e.preventDefault();
+        const email = document.getElementById("founderEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("founderPass").value;
+        if (email !== FOUNDER_CREDS.email || pass !== FOUNDER_CREDS.pass) {
+          return showAlert(authMsg, "Invalid Founder CMS credentials.", "err");
+        }
+        await pullCloudState();
+        state.session = { role: "founder" };
+        saveLocalState();
+        render();
+      });
+
+      function logout() {
+        state.session = null;
+        saveLocalState();
+        setAuthTab("rep");
+        render();
+      }
+
+      // REP FILTERS & SEARCH
+      document.getElementById("repSearch").addEventListener("input", renderRepLeads);
+      document.getElementById("repFilters").addEventListener("click", e => {
+        const btn = e.target.closest(".fpill");
+        if (!btn) return;
+        repFilter = btn.dataset.filter;
+        document.querySelectorAll(".fpill").forEach(p => p.classList.toggle("active", p === btn));
+        renderRepLeads();
+      });
+
+      window.submitRepLeadCard = async function(id) {
+        const ld = state.leads.find(l => l.id === id);
+        if (!ld) return;
+        ld.status = document.getElementById("st_" + id).value;
+        ld.rep = document.getElementById("rp_" + id).value;
+        ld.date = document.getElementById("dt_" + id).value || ld.date;
+        ld.notes = document.getElementById("nt_" + id).value;
+        ld.submitted = nowTime();
+        pushLog("OK", `${ld.wsSlug}: ${ld.rep} updated ${ld.customer} -> ${ld.status}`);
+        await pushCloudState();
+        showAlert(document.getElementById("repToast"), `Synced "${ld.customer}" to Manager sheet!`, "ok");
+        render();
+      };
+
+      // WALK-IN MODAL
+      const walkInModal = document.getElementById("walkInModal");
+      document.getElementById("addWalkInBtn").addEventListener("click", () => walkInModal.classList.remove("hidden"));
+      document.getElementById("closeWalkInBtn").addEventListener("click", () => walkInModal.classList.add("hidden"));
+      document.getElementById("walkInForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const s = state.session;
+        if (!s || s.role !== "rep") return;
+        const ld = {
+          id: uid("ld"),
+          wsSlug: s.wsSlug,
+          customer: document.getElementById("wiName").value.trim(),
+          phone: document.getElementById("wiPhone").value.trim(),
+          item: document.getElementById("wiItem").value.trim(),
+          source: document.getElementById("wiSource").value,
+          rep: s.repName,
+          status: document.getElementById("wiStatus").value,
+          value: Number(document.getElementById("wiValue").value || 0),
+          date: document.getElementById("wiDate").value || "2026-12-22",
+          notes: document.getElementById("wiNotes").value.trim(),
+          submitted: nowTime()
+        };
+        state.leads.unshift(ld);
+        pushLog("OK", `${s.wsSlug}: ${s.repName} added walk-in lead (${ld.customer})`);
+        await pushCloudState();
+        e.target.reset();
+        walkInModal.classList.add("hidden");
+        showAlert(document.getElementById("repToast"), "Walk-in lead added and synced to Manager sheet!", "ok");
+        render();
+      });
+
+      // REP PRICE MODAL
+      const repPriceModal = document.getElementById("repPriceModal");
+      document.getElementById("repViewPriceBtn").addEventListener("click", () => {
+        const items = state.prices.filter(p => p.wsSlug === state.session.wsSlug);
+        document.getElementById("repPriceModalBody").innerHTML = items.length
+          ? `<div class="table-wrap"><table style="min-width:400px"><thead><tr><th>SKU</th><th>Item</th><th>Price (₹)</th></tr></thead><tbody>${items.map(p => `<tr><td>${escapeHtml(p.sku)}</td><td>${escapeHtml(p.name)}</td><td>₹${Number(p.price).toLocaleString("en-IN")}</td></tr>`).join("")}</tbody></table></div>`
+          : `<p style="color:var(--muted)">No price items added yet.</p>`;
+        repPriceModal.classList.remove("hidden");
+      });
+      document.getElementById("closeRepPriceBtn").addEventListener("click", () => repPriceModal.classList.add("hidden"));
+
+      // MANAGER ACTIONS
+      const priceModal = document.getElementById("priceModal");
+      document.getElementById("openPriceModalBtn").addEventListener("click", () => priceModal.classList.remove("hidden"));
+      document.getElementById("closePriceModalBtn").addEventListener("click", () => priceModal.classList.add("hidden"));
+
+      document.getElementById("mgrPriceToggleBtn").addEventListener("click", async () => {
+        const ws = findWorkspace(state.session.wsSlug);
+        if (!ws) return;
+        ws.priceListEnabled = !ws.priceListEnabled;
+        pushLog("OK", `${ws.slug}: Manager toggled Price List ${ws.priceListEnabled ? "ON" : "OFF"}`);
+        await pushCloudState();
+        render();
+      });
+
+      document.getElementById("mgrPinResetForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const ws = findWorkspace(state.session.wsSlug);
+        if (!ws) return;
+        const np = document.getElementById("mgrNewRepPin").value.trim();
+        if (!np) return;
+        ws.repPin = np;
+        pushLog("OK", `${ws.slug}: Manager updated Rep PIN`);
+        await pushCloudState();
+        showAlert(document.getElementById("mgrToast"), "Rep PIN updated successfully!", "ok");
+        render();
+      });
+
+      document.getElementById("priceAddForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const ws = findWorkspace(state.session.wsSlug);
+        if (!ws) return;
+        state.prices.push({
+          id: uid("pr"), wsSlug: ws.slug,
+          sku: document.getElementById("pSku").value.trim() || "SKU",
+          category: document.getElementById("pCat").value.trim() || "General",
+          name: document.getElementById("pName").value.trim(),
+          price: Number(document.getElementById("pPrice").value || 0)
+        });
+        await pushCloudState();
+        e.target.reset();
+        render();
+      });
+
+      document.getElementById("pBulkBtn").addEventListener("click", async () => {
+        const ws = findWorkspace(state.session.wsSlug);
+        if (!ws) return;
+        const lines = document.getElementById("pBulk").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        for (const line of lines) {
+          const [sku, category, name, price] = line.split(",").map(x => (x || "").trim());
+          if (name) state.prices.push({ id: uid("pr"), wsSlug: ws.slug, sku: sku || "SKU", category: category || "General", name, price: Number(price || 0) });
+        }
+        document.getElementById("pBulk").value = "";
+        await pushCloudState();
+        render();
+      });
+
+      window.deletePriceItem = async function(id) {
+        state.prices = state.prices.filter(p => p.id !== id);
+        await pushCloudState();
+        render();
+      };
+
+      // COPY SUMMARY
+      document.getElementById("repCopyWa").addEventListener("click", () => {
+        navigator.clipboard?.writeText(document.getElementById("repWaBox").textContent);
+        showAlert(document.getElementById("repToast"), "Report text copied!", "ok");
+      });
+      document.getElementById("mgrCopyWa").addEventListener("click", () => {
+        navigator.clipboard?.writeText(document.getElementById("mgrWaBox").textContent);
+        showAlert(document.getElementById("mgrToast"), "Report text copied!", "ok");
+      });
+
+      // CLOUD CONFIG FORM
+      document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const url = document.getElementById("sbUrl").value.trim().replace(/\/$/, "");
+        const key = document.getElementById("sbKey").value.trim();
+        if (!url || !key) return;
+        saveCloudCfg({ url, key });
+        const pulled = await pullCloudState();
+        if (!pulled) await pushCloudState();
+        showAlert(document.getElementById("syncStatusBox"), "Connected to Supabase! Workspaces, PINs, leads & seats now sync across all phones.", "ok");
+        render();
+      });
+      document.getElementById("disconnectCloudBtn").addEventListener("click", () => {
+        saveCloudCfg(null);
+        showAlert(document.getElementById("syncStatusBox"), "Disconnected from cloud. Running in Local Demo Mode.", "warn");
+      });
+      document.getElementById("copySqlBtn").addEventListener("click", () => {
+        navigator.clipboard?.writeText(SETUP_SQL);
+        showAlert(document.getElementById("syncStatusBox"), "SQL copied! Paste into Supabase SQL Editor and run once.", "ok");
+      });
+
+      // FOUNDER WORKSPACE CRUD
+      document.getElementById("wsForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const editId = document.getElementById("wsEditId").value;
+        const slug = document.getElementById("wsSlug").value.trim().toLowerCase();
+        const name = document.getElementById("wsName").value.trim();
+        const repPin = document.getElementById("wsRepPin").value.trim();
+        const mgrPin = document.getElementById("wsMgrPin").value.trim();
+        const seatLimit = Math.max(1, Number(document.getElementById("wsSeatLimit").value || 3));
+        const whatsapp = document.getElementById("wsWhatsapp").value.trim();
+        const reps = document.getElementById("wsReps").value.split(",").map(r => r.trim()).filter(Boolean);
+
+        if (editId) {
+          const ws = state.workspaces.find(w => w.id === editId);
+          if (ws) {
+            ws.slug = slug; ws.name = name; ws.repPin = repPin; ws.mgrPin = mgrPin;
+            ws.seatLimit = seatLimit; ws.whatsapp = whatsapp; ws.reps = reps.length ? reps : ["Rep 1"];
+            pushLog("OK", `Updated workspace ${slug} (seats: ${seatLimit})`);
+          }
+        } else {
+          if (findWorkspace(slug)) return showAlert(document.getElementById("founderToast"), "Workspace ID already exists.", "err");
+          state.workspaces.push({ id: uid("ws"), slug, name, repPin, mgrPin, seatLimit, whatsapp, reps: reps.length ? reps : ["Rep 1"], priceListEnabled: false, activeSeats: [] });
+          pushLog("OK", `Provisioned workspace ${slug} with ${seatLimit} seats`);
+        }
+        resetWsForm();
+        await pushCloudState();
+        showAlert(document.getElementById("founderToast"), "Workspace saved & synced!", "ok");
+        render();
+      });
+
+      document.getElementById("wsCancelEdit").addEventListener("click", resetWsForm);
+      function resetWsForm() {
+        document.getElementById("wsEditId").value = "";
+        document.getElementById("wsFormTitle").textContent = "Provision New Business Workspace";
+        document.getElementById("wsCancelEdit").classList.add("hidden");
+        document.getElementById("wsForm").reset();
+        document.getElementById("wsRepPin").value = "1122";
+        document.getElementById("wsMgrPin").value = "4455";
+        document.getElementById("wsSeatLimit").value = "3";
+        document.getElementById("wsReps").value = "Rahul, Priya, Aman";
+      }
+
+      window.editWorkspace = function(id) {
+        const ws = state.workspaces.find(w => w.id === id);
+        if (!ws) return;
+        document.getElementById("wsEditId").value = ws.id;
+        document.getElementById("wsFormTitle").textContent = "Edit Workspace: " + ws.slug;
+        document.getElementById("wsSlug").value = ws.slug;
+        document.getElementById("wsName").value = ws.name;
+        document.getElementById("wsRepPin").value = ws.repPin;
+        document.getElementById("wsMgrPin").value = ws.mgrPin;
+        document.getElementById("wsSeatLimit").value = ws.seatLimit;
+        document.getElementById("wsWhatsapp").value = ws.whatsapp || "";
+        document.getElementById("wsReps").value = (ws.reps || []).join(", ");
+        document.getElementById("wsCancelEdit").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.deleteWorkspace = async function(id) {
+        const ws = state.workspaces.find(w => w.id === id);
+        if (!ws || !confirm(`Delete workspace "${ws.name}"?`)) return;
+        state.workspaces = state.workspaces.filter(w => w.id !== id);
+        state.leads = state.leads.filter(l => l.wsSlug !== ws.slug);
+        state.prices = state.prices.filter(p => p.wsSlug !== ws.slug);
+        pushLog("WARN", `Deleted workspace ${ws.slug}`);
+        await pushCloudState();
+        render();
+      };
+
+      function statusBadgeHtml(st) {
+        const cls = st === "Hot" || st === "Won" ? "sc-hot" : st === "Overdue" ? "sc-overdue" : st === "Follow-Up" ? "sc-followup" : "sc-new";
+        return `<span class="status-chip ${cls}">${escapeHtml(st)}</span>`;
+      }
+
+      function renderRepLeads() {
+        const s = state.session;
+        if (!s || s.role !== "rep") return;
+        const ws = findWorkspace(s.wsSlug);
+        const reps = ws && ws.reps && ws.reps.length ? ws.reps : ["Rahul", "Priya", "Aman"];
+        const q = (document.getElementById("repSearch").value || "").trim().toLowerCase();
+        const items = state.leads.filter(l => {
+          if (l.wsSlug !== s.wsSlug) return false;
+          if (repFilter !== "All" && l.status !== repFilter) return false;
+          if (q && !(l.customer + " " + l.item + " " + l.phone).toLowerCase().includes(q)) return false;
+          return true;
+        });
+        document.getElementById("repLeadCards").innerHTML = items.length ? items.map(l => `
+          <div class="lead-card">
+            <div class="lead-top">
+              <div>
+                <div class="lead-name">${escapeHtml(l.customer || "Customer")}</div>
+                <div class="lead-meta">${escapeHtml(l.item)} • ${escapeHtml(l.source || "Walk-In")} • ₹${Number(l.value || 0).toLocaleString("en-IN")}</div>
+              </div>
+              ${statusBadgeHtml(l.status)}
+            </div>
+            <div class="lead-btns">
+              <a class="btn btn-white btn-sm" href="tel:${escapeHtml(l.phone)}">Call</a>
+              <a class="btn btn-emerald btn-sm" target="_blank" rel="noopener" href="https://wa.me/${escapeHtml((l.phone || "").replace(/\D/g, ""))}">WhatsApp</a>
+            </div>
+            <div class="grid-2" style="gap:8px;margin-bottom:8px">
+              <div class="field" style="margin-bottom:0">
+                <label>Status</label>
+                <select id="st_${l.id}">
+                  ${["New", "Follow-Up", "Hot", "Overdue", "Won"].map(o => `<option ${l.status === o ? "selected" : ""}>${o}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>Assigned Rep</label>
+                <select id="rp_${l.id}">
+                  ${reps.map(r => `<option ${l.rep === r ? "selected" : ""}>${escapeHtml(r)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="grid-2" style="gap:8px;margin-bottom:10px">
+              <div class="field" style="margin-bottom:0"><label>Next Follow-Up</label><input id="dt_${l.id}" type="date" value="${escapeHtml(l.date || "")}" /></div>
+              <div class="field" style="margin-bottom:0"><label>Notes</label><input id="nt_${l.id}" type="text" value="${escapeHtml(l.notes || "")}" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" onclick="submitRepLeadCard('${l.id}')">Submit to Manager Sheet</button>
+          </div>
+        `).join("") : `<div style="color:var(--muted);padding:12px">No matching leads found.</div>`;
+      }
+
+      function render() {
+        const s = state.session;
+        const headerActions = document.getElementById("headerActions");
+        const headerSub = document.getElementById("headerSub");
+        const roleBadge = document.getElementById("headerRoleBadge");
+
+        document.getElementById("authView").classList.toggle("hidden", !!s);
+        document.getElementById("repView").classList.toggle("hidden", !s || s.role !== "rep");
+        document.getElementById("managerView").classList.toggle("hidden", !s || s.role !== "manager");
+        document.getElementById("founderView").classList.toggle("hidden", !s || s.role !== "founder");
+
+        if (!s) {
+          roleBadge.classList.add("hidden");
+          headerSub.textContent = "Multi-Tenant Sales & Follow-Up SaaS";
+          headerActions.innerHTML = "";
+          populateRepSelect();
+          return;
+        }
+
+        roleBadge.classList.remove("hidden");
+        roleBadge.textContent = s.role === "rep" ? "SALES REP" : s.role === "manager" ? "MANAGER" : "FOUNDER CMS";
+        headerActions.innerHTML = `<button type="button" class="btn btn-white btn-sm" id="logoutBtn">Logout</button>`;
+        document.getElementById("logoutBtn").addEventListener("click", logout);
+
+        if (s.role === "rep") {
+          const ws = findWorkspace(s.wsSlug);
+          if (!ws) return logout();
+          const wsLeads = state.leads.filter(l => l.wsSlug === ws.slug);
+          const hotCnt = wsLeads.filter(l => l.status === "Hot").length;
+          const callsCnt = wsLeads.filter(l => l.status === "Hot" || l.status === "Follow-Up" || l.status === "Won").length;
+          const overdueCnt = wsLeads.filter(l => l.status === "Overdue").length;
+          const totalVal = wsLeads.reduce((a, b) => a + Number(b.value || 0), 0);
+
+          headerSub.textContent = `Rep Desk • ${s.repName}`;
+          document.getElementById("repWsTitle").textContent = ws.name;
+          document.getElementById("repWsMeta").textContent = `ID: ${ws.slug} • Owner WhatsApp: ${ws.whatsapp || "+91 90000 00000"} • Seats: ${(ws.activeSeats || []).length}/${ws.seatLimit} • 8 PM Summary`;
+          document.getElementById("repViewPriceBtn").classList.toggle("hidden", !ws.priceListEnabled);
+
+          document.getElementById("repKpis").innerHTML = `
+            <div class="kpi"><div class="kpi-label">Total Leads</div><div class="kpi-val">${wsLeads.length}</div><div class="kpi-sub">Base workspace pipeline</div></div>
+            <div class="kpi"><div class="kpi-label">Calls Done</div><div class="kpi-val">${callsCnt}</div><div class="kpi-sub">incl. ${hotCnt} Hot deals</div></div>
+            <div class="kpi"><div class="kpi-label">Overdue Follow-Ups</div><div class="kpi-val red">${overdueCnt}</div><div class="kpi-sub">Separate past-due bucket</div></div>
+            <div class="kpi"><div class="kpi-label">Pipeline Value</div><div class="kpi-val green">₹${totalVal.toLocaleString("en-IN")}</div><div class="kpi-sub">Active store enquiries</div></div>
+          `;
+          renderRepLeads();
+
+          const summary = formatSummary(ws);
+          document.getElementById("repWaSub").textContent = `Safe placeholder routing (${ws.whatsapp || "+91 90000 00000"}) • Calls Done incl. Hot; Overdue separate`;
+          document.getElementById("repWaBox").textContent = summary;
+          document.getElementById("repOpenWa").href = `https://wa.me/${(ws.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(summary)}`;
+        }
+
+        if (s.role === "manager") {
+          const ws = findWorkspace(s.wsSlug);
+          if (!ws) return logout();
+          const wsLeads = state.leads.filter(l => l.wsSlug === ws.slug);
+          const hotCnt = wsLeads.filter(l => l.status === "Hot").length;
+          const callsCnt = wsLeads.filter(l => l.status === "Hot" || l.status === "Follow-Up" || l.status === "Won").length;
+          const overdueCnt = wsLeads.filter(l => l.status === "Overdue").length;
+          const totalVal = wsLeads.reduce((a, b) => a + Number(b.value || 0), 0);
+
+          headerSub.textContent = `Store Manager • ${ws.name}`;
+          document.getElementById("mgrWsTitle").textContent = ws.name;
+          document.getElementById("mgrWsMeta").textContent = `ID: ${ws.slug} • Owner WhatsApp: ${ws.whatsapp || "+91 90000 00000"} • Seats: ${(ws.activeSeats || []).length}/${ws.seatLimit} • 8 PM Summary`;
+          document.getElementById("mgrNewRepPin").value = ws.repPin;
+
+          const track = document.getElementById("mgrPriceTrack");
+          track.classList.toggle("on", !!ws.priceListEnabled);
+          document.getElementById("mgrPriceToggleBtn").setAttribute("aria-checked", ws.priceListEnabled ? "true" : "false");
+
+          document.getElementById("mgrKpis").innerHTML = `
+            <div class="kpi"><div class="kpi-label">Total Leads</div><div class="kpi-val">${wsLeads.length}</div><div class="kpi-sub">Base workspace pipeline</div></div>
+            <div class="kpi"><div class="kpi-label">Calls Done</div><div class="kpi-val">${callsCnt}</div><div class="kpi-sub">incl. ${hotCnt} Hot deals</div></div>
+            <div class="kpi"><div class="kpi-label">Overdue Follow-Ups</div><div class="kpi-val red">${overdueCnt}</div><div class="kpi-sub">Separate past-due bucket</div></div>
+            <div class="kpi"><div class="kpi-label">Pipeline Value</div><div class="kpi-val green">₹${totalVal.toLocaleString("en-IN")}</div><div class="kpi-sub">Active store enquiries</div></div>
+          `;
+
+          // GRAPH
+          const slots = [
+            { lbl: "10am", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("10")).length) },
+            { lbl: "12pm", val: Math.max(2, wsLeads.filter(l => (l.submitted || "").startsWith("12")).length) },
+            { lbl: "2pm", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("14")).length) },
+            { lbl: "4pm", val: wsLeads.length },
+            { lbl: "6pm", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("18")).length) },
+            { lbl: "8pm", val: wsLeads.length }
+          ];
+          const maxV = Math.max(1, ...slots.map(x => x.val));
+          document.getElementById("mgrBarChart").innerHTML = slots.map(sl => {
+            const h = Math.round((sl.val / maxV) * 86);
+            return `<div class="bar-col"><span class="bar-num">${sl.val}</span><div class="bar-rect" style="height:${h}px"></div><span class="bar-lbl">${sl.lbl}</span></div>`;
+          }).join("");
+
+          const pts = slots.map((sl, i) => `${50 + i * 100},${60 - Math.round((sl.val / maxV) * 44)}`).join(" ");
+          document.getElementById("mgrTrendSvg").innerHTML = `<polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+
+          // SHEET
+          document.getElementById("mgrRowCount").textContent = `${wsLeads.length} rows`;
+          document.getElementById("mgrLeadsBody").innerHTML = wsLeads.length ? wsLeads.map(l => `
+            <tr>
+              <td><strong>${escapeHtml(l.customer || "-")}</strong></td>
+              <td>${escapeHtml(l.phone)}</td>
+              <td>${escapeHtml(l.item)}</td>
+              <td>${escapeHtml(l.rep)}</td>
+              <td>${statusBadgeHtml(l.status)}</td>
+              <td>₹${Number(l.value || 0).toLocaleString("en-IN")}</td>
+              <td>${escapeHtml(l.date || "-")}</td>
+              <td>${escapeHtml(l.submitted || "-")}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="8">No leads yet.</td></tr>`;
+
+          // PRICE MODAL
+          const wsPrices = state.prices.filter(p => p.wsSlug === ws.slug);
+          document.getElementById("mgrPriceBody").innerHTML = wsPrices.length ? wsPrices.map(p => `
+            <tr><td>${escapeHtml(p.sku)}</td><td>${escapeHtml(p.name)}</td><td>₹${Number(p.price).toLocaleString("en-IN")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePriceItem('${p.id}')">Delete</button></td></tr>
+          `).join("") : `<tr><td colspan="4">No price items yet.</td></tr>`;
+
+          // SUMMARY
+          const summary = formatSummary(ws);
+          document.getElementById("mgrWaSub").textContent = `Safe placeholder routing (${ws.whatsapp || "+91 90000 00000"}) • Calls Done incl. Hot; Overdue separate`;
+          document.getElementById("mgrWaBox").textContent = summary;
+          document.getElementById("mgrOpenWa").href = `https://wa.me/${(ws.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(summary)}`;
+        }
+
+        if (s.role === "founder") {
+          headerSub.textContent = "Founder Admin CMS";
+          if (cloudCfg) {
+            document.getElementById("sbUrl").value = cloudCfg.url || "";
+            document.getElementById("sbKey").value = cloudCfg.key || "";
+            showAlert(document.getElementById("syncStatusBox"), "Supabase Cloud Sync active — changes share across all phones.", "ok");
+          }
+          const totalSeats = state.workspaces.reduce((a, w) => a + Number(w.seatLimit || 0), 0);
+          const alerts = state.logs.filter(l => l.level === "ALERT").length;
+          document.getElementById("founderKpis").innerHTML = `
+            <div class="kpi"><div class="kpi-label">Workspaces</div><div class="kpi-val">${state.workspaces.length}</div></div>
+            <div class="kpi"><div class="kpi-label">Total Seats</div><div class="kpi-val">${totalSeats}</div></div>
+            <div class="kpi"><div class="kpi-label">Total Leads</div><div class="kpi-val">${state.leads.length}</div></div>
+            <div class="kpi"><div class="kpi-label">Alerts</div><div class="kpi-val red">${alerts}</div></div>
+          `;
+          document.getElementById("wsTableBody").innerHTML = state.workspaces.map(w => `
+            <tr>
+              <td><strong>${escapeHtml(w.name)}</strong><div style="font-size:11px;color:var(--muted)">${escapeHtml(w.whatsapp || "")}</div></td>
+              <td>${escapeHtml(w.slug)}</td>
+              <td>${(w.activeSeats || []).length}/${w.seatLimit}</td>
+              <td>${escapeHtml((w.reps || []).join(", "))}</td>
+              <td>R:${escapeHtml(w.repPin)} / M:${escapeHtml(w.mgrPin)}</td>
+              <td><div class="row-actions">
+                <button class="btn btn-white btn-sm" onclick="editWorkspace('${w.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteWorkspace('${w.id}')">Delete</button>
+              </div></td>
+            </tr>
+          `).join("");
+          document.getElementById("auditLogsList").innerHTML = state.logs.map(l => {
+            const cls = l.level === "ALERT" ? "b-alert" : l.level === "WARN" ? "b-warn" : "b-ok";
+            return `<div class="log-item"><div><span class="badge ${cls}">${escapeHtml(l.level)}</span> <span style="margin-left:6px">${escapeHtml(l.event)}</span></div><span style="color:var(--muted);font-size:11px;white-space:nowrap">${escapeHtml(l.time)}</span></div>`;
+          }).join("");
+        }
+      }
+
+      // BOOT
+      (async () => {
+        if (cloudCfg) await pullCloudState();
+        render();
+      })();
+    })();
+  </script>
+</body>
+</html>
