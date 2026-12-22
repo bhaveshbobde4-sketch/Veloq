@@ -401,7 +401,7 @@
             <label for="repDeviceLabel">Device Label</label>
             <input id="repDeviceLabel" type="text" placeholder="e.g., Android Chrome - Counter 1" />
           </div>
-          <div class="hint" id="cloudHint">Demo: <strong>apex-tech</strong> / Rep PIN <strong>1122</strong>. Connect Supabase in Founder CMS to sync workspaces, PINs, leads & seat limits across all phones.</div>
+          <div class="hint" id="cloudHint">Demo: <strong>apex-tech</strong> / Rep PIN <strong>1122</strong>. <span id="authCloudStatus">Local mode until Supabase is connected.</span></div>
           <button type="submit" class="btn btn-primary btn-full">Enter Sales Rep Portal</button>
         </form>
 
@@ -770,11 +770,12 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
 
       let state = loadLocalState();
       const DEFAULT_CLOUD = {
-  url: "APNA_SUPABASE_PROJECT_URL_YAHAN",
-  key: "APNA_SUPABASE_ANON_PUBLIC_KEY_YAHAN"
+  url: "https://dsecsflldnajroikrgcd.supabase.co",
+  key: "sb_publishable_8Cyshz0JHI7llfudltJkAg_NMN7wKCR"
 };
 let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
       let repFilter = "All";
+      let cloudSyncError = "";
 
       function loadLocalState() {
         try {
@@ -804,26 +805,39 @@ let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
 
       async function pullCloudState() {
         if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
+        const baseUrl = cloudCfg.url.trim().replace(/\/+$/, "");
+        const apiKey = cloudCfg.key.trim();
         try {
-          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv?key=eq.shared_state&select=value`, {
-            headers: { apikey: cloudCfg.key, Authorization: `Bearer ${cloudCfg.key}` }
+          const res = await fetch(`${baseUrl}/rest/v1/veloq_kv?key=eq.shared_state&select=value`, {
+            cache: "no-store",
+            headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` }
           });
-          if (!res.ok) return false;
+          if (!res.ok) {
+            cloudSyncError = `Cloud read failed (HTTP ${res.status}). Check URL, anon key, or veloq_kv RLS policy.`;
+            return false;
+          }
           const rows = await res.json();
-          if (rows && rows[0] && rows[0].value && Array.isArray(rows[0].value.workspaces)) {
+          if (Array.isArray(rows) && rows[0] && rows[0].value && Array.isArray(rows[0].value.workspaces)) {
             const currentSession = state.session;
-            state = rows[0].value;
+            state = Object.assign(defaultState(), rows[0].value);
             state.session = currentSession;
+            cloudSyncError = "";
             saveLocalState();
             return true;
           }
+          cloudSyncError = "";
           return false;
-        } catch { return false; }
+        } catch (err) {
+          cloudSyncError = "Network/CORS error reading Supabase: " + (err && err.message ? err.message : "check URL");
+          return false;
+        }
       }
 
       async function pushCloudState() {
         saveLocalState();
         if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
+        const baseUrl = cloudCfg.url.trim().replace(/\/+$/, "");
+        const apiKey = cloudCfg.key.trim();
         try {
           const payload = {
             workspaces: state.workspaces,
@@ -831,18 +845,27 @@ let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
             prices: state.prices,
             logs: state.logs
           };
-          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv`, {
+          const res = await fetch(`${baseUrl}/rest/v1/veloq_kv?on_conflict=key`, {
             method: "POST",
             headers: {
-              apikey: cloudCfg.key,
-              Authorization: `Bearer ${cloudCfg.key}`,
+              apikey: apiKey,
+              Authorization: `Bearer ${apiKey}`,
               "Content-Type": "application/json",
-              Prefer: "resolution=merge-duplicates"
+              Prefer: "resolution=merge-duplicates,return=representation"
             },
             body: JSON.stringify({ key: "shared_state", value: payload, updated_at: new Date().toISOString() })
           });
-          return res.ok;
-        } catch { return false; }
+          if (!res.ok) {
+            const txt = await res.text().catch(() => "");
+            cloudSyncError = `Cloud save failed (HTTP ${res.status}): ${txt.slice(0, 120)}`;
+            return false;
+          }
+          cloudSyncError = "";
+          return true;
+        } catch (err) {
+          cloudSyncError = "Network/CORS error saving to Supabase: " + (err && err.message ? err.message : "check URL");
+          return false;
+        }
       }
 
       function pushLog(level, event) {
@@ -1139,8 +1162,15 @@ Reply STOP to opt out.`;
         if (!url || !key) return;
         saveCloudCfg({ url, key });
         const pulled = await pullCloudState();
-        if (!pulled) await pushCloudState();
-        showAlert(document.getElementById("syncStatusBox"), "Connected to Supabase! Workspaces, PINs, leads & seats now sync across all phones.", "ok");
+        let ok = pulled;
+        if (!pulled) {
+          ok = await pushCloudState();
+        }
+        if (ok) {
+          showAlert(document.getElementById("syncStatusBox"), "Connected to Supabase! Workspaces, PINs, leads & seats now sync across all phones.", "ok");
+        } else {
+          showAlert(document.getElementById("syncStatusBox"), cloudSyncError || "Supabase connection failed. Verify Project URL, anon key, and SQL.", "err");
+        }
         render();
       });
       document.getElementById("disconnectCloudBtn").addEventListener("click", () => {
@@ -1402,7 +1432,11 @@ Reply STOP to opt out.`;
           if (cloudCfg) {
             document.getElementById("sbUrl").value = cloudCfg.url || "";
             document.getElementById("sbKey").value = cloudCfg.key || "";
-            showAlert(document.getElementById("syncStatusBox"), "Supabase Cloud Sync active — changes share across all phones.", "ok");
+            if (cloudSyncError) {
+              showAlert(document.getElementById("syncStatusBox"), cloudSyncError, "err");
+            } else {
+              showAlert(document.getElementById("syncStatusBox"), "Supabase Cloud Sync active — changes share across all phones.", "ok");
+            }
           }
           const totalSeats = state.workspaces.reduce((a, w) => a + Number(w.seatLimit || 0), 0);
           const alerts = state.logs.filter(l => l.level === "ALERT").length;
@@ -1432,10 +1466,38 @@ Reply STOP to opt out.`;
         }
       }
 
+      function updateAuthCloudBadge() {
+        const el = document.getElementById("authCloudStatus");
+        if (!el) return;
+        if (cloudSyncError) {
+          el.textContent = cloudSyncError;
+          el.style.color = "#b91c1c";
+        } else if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+          el.textContent = "Cloud Sync ON (Supabase).";
+          el.style.color = "#047857";
+        } else {
+          el.textContent = "Local Demo Mode (connect Supabase in Founder CMS for cross-device sync).";
+          el.style.color = "#64748b";
+        }
+      }
+
       // BOOT
       (async () => {
-        if (cloudCfg) await pullCloudState();
+        if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+          await pullCloudState();
+          populateRepSelect();
+        }
+        updateAuthCloudBadge();
         render();
+        setInterval(async () => {
+          if (cloudCfg && cloudCfg.url && cloudCfg.key && !state.session) {
+            const changed = await pullCloudState();
+            if (changed) {
+              populateRepSelect();
+              updateAuthCloudBadge();
+            }
+          }
+        }, 12000);
       })();
     })();
   </script>
