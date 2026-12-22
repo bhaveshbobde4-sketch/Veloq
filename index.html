@@ -570,6 +570,27 @@
     <section id="founderView" class="hidden">
       <div class="grid-4" id="founderKpis"></div>
 
+      <!-- FOUNDER CREDENTIALS CARD -->
+      <div class="card">
+        <div class="card-title">Founder Login ID & Password</div>
+        <div class="card-sub">Change the Founder CMS email and password stored in this browser (or update DEFAULT_FOUNDER_CREDS in index.html for all devices)</div>
+        <div id="founderCredsToast" class="alert-box hidden" style="margin-top:10px"></div>
+        <form id="founderCredsForm" class="grid-2" style="gap:10px;align-items:end;margin-top:10px">
+          <div class="field" style="margin-bottom:0">
+            <label for="newFounderEmail">Founder Email / ID</label>
+            <input id="newFounderEmail" type="email" required />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="newFounderPass">New Password</label>
+            <input id="newFounderPass" type="text" minlength="6" required />
+          </div>
+          <div class="row-actions">
+            <button type="submit" class="btn btn-dark btn-sm">Update Founder Login</button>
+            <button type="button" class="btn btn-white btn-sm" id="resetFounderCredsBtn">Reset to Default</button>
+          </div>
+        </form>
+      </div>
+
       <!-- MULTI-DEVICE CLOUD SYNC CARD -->
       <div class="card">
         <div class="card-title">Multi-Device Cloud Sync (Supabase)</div>
@@ -718,7 +739,15 @@
     (function() {
       const STORAGE_KEY = "veloq_state_v2";
       const CLOUD_KEY = "veloq_cloud_cfg_v1";
-      const FOUNDER_CREDS = { email: "admin@veloq.in", pass: "veloq123" };
+      const FOUNDER_CREDS_KEY = "veloq_founder_creds_v1";
+      const DEFAULT_FOUNDER_CREDS = { email: "admin@veloq.in", pass: "veloq123" };
+      function getFounderCreds() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(FOUNDER_CREDS_KEY) || "null");
+          if (saved && saved.email && saved.pass) return saved;
+        } catch {}
+        return DEFAULT_FOUNDER_CREDS;
+      }
 
       const SETUP_SQL = `create table if not exists public.veloq_kv (
   key text primary key,
@@ -769,11 +798,7 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
       }
 
       let state = loadLocalState();
-      const DEFAULT_CLOUD = {
-  url: "https://dsecsflldnajroikrgcd.supabase.co",
-  key: "sb_publishable_8Cyshz0JHI7llfudltJkAg_NMN7wKCR"
-};
-let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
+      let cloudCfg = loadCloudCfg();
       let repFilter = "All";
       let cloudSyncError = "";
 
@@ -810,7 +835,7 @@ let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
         try {
           const res = await fetch(`${baseUrl}/rest/v1/veloq_kv?key=eq.shared_state&select=value`, {
             cache: "no-store",
-            headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` }
+            headers: apiKey.startsWith("sb_publishable_") ? { apikey: apiKey } : { apikey: apiKey, Authorization: `Bearer ${apiKey}` }
           });
           if (!res.ok) {
             cloudSyncError = `Cloud read failed (HTTP ${res.status}). Check URL, anon key, or veloq_kv RLS policy.`;
@@ -849,7 +874,7 @@ let cloudCfg = loadCloudCfg() || DEFAULT_CLOUD;
             method: "POST",
             headers: {
               apikey: apiKey,
-              Authorization: `Bearer ${apiKey}`,
+              ...(apiKey.startsWith("sb_publishable_") ? {} : { Authorization: `Bearer ${apiKey}` }),
               "Content-Type": "application/json",
               Prefer: "resolution=merge-duplicates,return=representation"
             },
@@ -1000,7 +1025,8 @@ Reply STOP to opt out.`;
         e.preventDefault();
         const email = document.getElementById("founderEmail").value.trim().toLowerCase();
         const pass = document.getElementById("founderPass").value;
-        if (email !== FOUNDER_CREDS.email || pass !== FOUNDER_CREDS.pass) {
+        const fc = getFounderCreds();
+        if (email !== fc.email.toLowerCase() || pass !== fc.pass) {
           return showAlert(authMsg, "Invalid Founder CMS credentials.", "err");
         }
         await pullCloudState();
@@ -1152,6 +1178,25 @@ Reply STOP to opt out.`;
       document.getElementById("mgrCopyWa").addEventListener("click", () => {
         navigator.clipboard?.writeText(document.getElementById("mgrWaBox").textContent);
         showAlert(document.getElementById("mgrToast"), "Report text copied!", "ok");
+      });
+
+      // FOUNDER CREDENTIALS FORM
+      document.getElementById("founderCredsForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const email = document.getElementById("newFounderEmail").value.trim().toLowerCase();
+        const pass = document.getElementById("newFounderPass").value;
+        try {
+          localStorage.setItem(FOUNDER_CREDS_KEY, JSON.stringify({ email, pass }));
+          showAlert(document.getElementById("founderCredsToast"), "Founder login ID & password updated for this browser!", "ok");
+        } catch {
+          showAlert(document.getElementById("founderCredsToast"), "Could not save credentials in browser storage.", "err");
+        }
+      });
+      document.getElementById("resetFounderCredsBtn").addEventListener("click", () => {
+        try { localStorage.removeItem(FOUNDER_CREDS_KEY); } catch {}
+        document.getElementById("newFounderEmail").value = DEFAULT_FOUNDER_CREDS.email;
+        document.getElementById("newFounderPass").value = DEFAULT_FOUNDER_CREDS.pass;
+        showAlert(document.getElementById("founderCredsToast"), "Reset to default Founder credentials.", "warn");
       });
 
       // CLOUD CONFIG FORM
@@ -1429,6 +1474,11 @@ Reply STOP to opt out.`;
 
         if (s.role === "founder") {
           headerSub.textContent = "Founder Admin CMS";
+          const fcNow = getFounderCreds();
+          const feEl = document.getElementById("newFounderEmail");
+          const fpEl = document.getElementById("newFounderPass");
+          if (feEl && document.activeElement !== feEl) feEl.value = fcNow.email;
+          if (fpEl && document.activeElement !== fpEl) fpEl.value = fcNow.pass;
           if (cloudCfg) {
             document.getElementById("sbUrl").value = cloudCfg.url || "";
             document.getElementById("sbKey").value = cloudCfg.key || "";
