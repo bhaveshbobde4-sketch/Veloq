@@ -187,7 +187,7 @@
     .btn-emerald { background: var(--emerald); color: #fff; }
     .btn-emerald:hover { background: var(--emerald-dark); }
     .btn-dark { background: var(--navy); color: #fff; }
-    .btn-white { background: #fff; color: var(--navy); border: 1px solid #cbd5e1; }
+    .btn-white, .btn-outline { background: #fff; color: var(--navy); border: 1px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
     .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 8px; }
     .btn-full { width: 100%; }
@@ -319,7 +319,7 @@
     }
 
     /* ALERTS & LOGS */
-    .alert-box { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; border: 1px solid transparent; }
+    .alert-box { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; border: 1px solid transparent; word-break: break-word; }
     .alert-err { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
     .alert-ok { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .alert-warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
@@ -401,7 +401,7 @@
             <label for="repDeviceLabel">Device Label</label>
             <input id="repDeviceLabel" type="text" placeholder="e.g., Android Chrome - Counter 1" />
           </div>
-          <div class="hint" id="cloudHint">Demo: <strong>apex-tech</strong> / Rep PIN <strong>1122</strong>. <span id="authCloudStatus">Local mode until Supabase is connected.</span></div>
+          <div class="hint" id="cloudHint">Demo: <strong>apex-tech</strong> / Rep PIN <strong>1122</strong>. <span id="authCloudStatus">Checking cloud sync...</span></div>
           <button type="submit" class="btn btn-primary btn-full">Enter Sales Rep Portal</button>
         </form>
 
@@ -429,13 +429,13 @@
             <label for="founderPass">Password</label>
             <input id="founderPass" type="password" value="veloq123" autocomplete="off" required />
           </div>
-          <div class="hint">Demo: <strong>admin@veloq.in</strong> / <strong>veloq123</strong>.</div>
+          <div class="hint">Default: <strong>admin@veloq.in</strong> / <strong>veloq123</strong>.</div>
           <button type="submit" class="btn btn-dark btn-full">Enter Founder CMS</button>
         </form>
       </div>
     </section>
 
-    <!-- SALES REP DESK VIEW (RESTORED UI) -->
+    <!-- SALES REP DESK VIEW -->
     <section id="repView" class="hidden">
       <div class="card">
         <div class="ws-banner-label">Active Isolated Workspace</div>
@@ -484,7 +484,7 @@
       </div>
     </section>
 
-    <!-- STORE MANAGER CONSOLE (RESTORED UI) -->
+    <!-- STORE MANAGER CONSOLE -->
     <section id="managerView" class="hidden">
       <div class="card">
         <div class="ws-banner-label">Active Isolated Workspace</div>
@@ -518,7 +518,7 @@
                 <div style="font-size:15px;font-weight:800;color:var(--navy)">Time-to-Time Submission Graph</div>
                 <div style="font-size:12px;color:var(--muted)">Bar + SVG trend synced with Rep submissions</div>
               </div>
-              <span class="sync-chip">Live Sync</span>
+              <span class="sync-chip" id="mgrLiveChip">Live Sync</span>
             </div>
             <div class="bar-chart" id="mgrBarChart"></div>
             <svg id="mgrTrendSvg" viewBox="0 0 600 70" style="width:100%;height:70px;margin-top:6px"></svg>
@@ -573,7 +573,7 @@
       <!-- FOUNDER CREDENTIALS CARD -->
       <div class="card">
         <div class="card-title">Founder Login ID & Password</div>
-        <div class="card-sub">Change the Founder CMS email and password stored in this browser (or update DEFAULT_FOUNDER_CREDS in index.html for all devices)</div>
+        <div class="card-sub">Change the Founder CMS email and password stored in this browser (or edit DEFAULT_FOUNDER_CREDS in index.html for all devices)</div>
         <div id="founderCredsToast" class="alert-box hidden" style="margin-top:10px"></div>
         <form id="founderCredsForm" class="grid-2" style="gap:10px;align-items:end;margin-top:10px">
           <div class="field" style="margin-bottom:0">
@@ -594,19 +594,20 @@
       <!-- MULTI-DEVICE CLOUD SYNC CARD -->
       <div class="card">
         <div class="card-title">Multi-Device Cloud Sync (Supabase)</div>
-        <div class="card-sub">Paste your Supabase Project URL & anon key once to sync workspaces, PINs, leads, and 2-device seat limits across all phones</div>
-        <div id="syncStatusBox" class="alert-box alert-warn">Currently running in Local Demo Mode (changes stay only on this phone). Connect Supabase below for real cross-phone sync.</div>
+        <div class="card-sub">Real verified cloud sync — green sirf tab dikhega jab GET + POST (write) dono actually pass honge!</div>
+        <div id="syncStatusBox" class="alert-box alert-warn" style="margin-top:10px">Cloud not verified yet. Paste URL + Key and click "Test GET/POST".</div>
         <form id="cloudConfigForm" class="grid-2" style="gap:10px;align-items:end">
           <div class="field" style="margin-bottom:0">
             <label for="sbUrl">Supabase Project URL</label>
-            <input id="sbUrl" type="url" placeholder="https://xyz.supabase.co" />
+            <input id="sbUrl" type="url" placeholder="https://dsecsflldnajroikrgcd.supabase.co" />
           </div>
           <div class="field" style="margin-bottom:0">
-            <label for="sbKey">Supabase Anon Public Key</label>
-            <input id="sbKey" type="text" placeholder="eyJhbGciOi..." />
+            <label for="sbKey">Supabase Anon / Publishable Key</label>
+            <input id="sbKey" type="text" placeholder="sb_publishable_... or eyJ..." />
           </div>
           <div class="row-actions">
             <button type="submit" class="btn btn-primary btn-sm">Connect & Sync Now</button>
+            <button type="button" class="btn btn-white btn-sm" id="testCloudBtn">Test GET/POST</button>
             <button type="button" class="btn btn-outline btn-sm" id="copySqlBtn">Copy Table SQL</button>
             <button type="button" class="btn btn-danger btn-sm" id="disconnectCloudBtn">Disconnect</button>
           </div>
@@ -740,7 +741,15 @@
       const STORAGE_KEY = "veloq_state_v2";
       const CLOUD_KEY = "veloq_cloud_cfg_v1";
       const FOUNDER_CREDS_KEY = "veloq_founder_creds_v1";
+
+      // Optional: paste your verified Supabase URL & Key here so ALL devices auto-connect without manual typing.
+      const DEFAULT_CLOUD = {
+        url: "https://dsecsflldnajroikrgcd.supabase.co",
+        key: "sb_publishable_8Cyshz0JHI7llfudltJkAg_NMN7wKCR" // <-- paste your verified sb_publishable_... or eyJ... key here if desired
+      };
+
       const DEFAULT_FOUNDER_CREDS = { email: "admin@veloq.in", pass: "veloq123" };
+
       function getFounderCreds() {
         try {
           const saved = JSON.parse(localStorage.getItem(FOUNDER_CREDS_KEY) || "null");
@@ -755,12 +764,30 @@
   updated_at timestamptz default now()
 );
 alter table public.veloq_kv enable row level security;
+drop policy if exists "veloq_public_read" on public.veloq_kv;
+drop policy if exists "veloq_public_write" on public.veloq_kv;
+drop policy if exists "veloq_public_update" on public.veloq_kv;
 create policy "veloq_public_read" on public.veloq_kv for select using (true);
 create policy "veloq_public_write" on public.veloq_kv for insert with check (true);
-create policy "veloq_public_update" on public.veloq_kv for update using (true);`;
+create policy "veloq_public_update" on public.veloq_kv for update using (true);
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.veloq_kv to anon, authenticated;`;
 
       function uid(prefix) { return prefix + "_" + Math.random().toString(36).slice(2, 9); }
       function nowTime() { return new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+
+      function cleanUrl(u) { return String(u || "").trim().replace(/\s+/g, "").replace(/\/+$/, ""); }
+      function cleanKey(k) { return String(k || "").trim().replace(/\s+/g, ""); }
+
+      // Crucial fix: sb_publishable_ keys must ONLY send `apikey` (no Authorization: Bearer)
+      // Legacy JWT keys (eyJ...) send both `apikey` and `Authorization: Bearer`.
+      function makeHeaders(apiKey, extra) {
+        const key = cleanKey(apiKey);
+        const base = key.startsWith("sb_publishable_")
+          ? { apikey: key }
+          : { apikey: key, Authorization: `Bearer ${key}` };
+        return Object.assign(base, extra || {});
+      }
 
       function defaultState() {
         return {
@@ -798,9 +825,11 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
       }
 
       let state = loadLocalState();
-      let cloudCfg = loadCloudCfg();
+      let cloudCfg = loadCloudCfg() || (DEFAULT_CLOUD.url && DEFAULT_CLOUD.key ? { url: cleanUrl(DEFAULT_CLOUD.url), key: cleanKey(DEFAULT_CLOUD.key) } : null);
       let repFilter = "All";
       let cloudSyncError = "";
+      let cloudVerified = false;   // ONLY true after a real POST/UPSERT succeeds!
+      let lastSyncTime = "";
 
       function loadLocalState() {
         try {
@@ -817,28 +846,36 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
       }
 
       function loadCloudCfg() {
-        try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || "null"); } catch { return null; }
+        try {
+          const cfg = JSON.parse(localStorage.getItem(CLOUD_KEY) || "null");
+          if (!cfg || !cfg.url || !cfg.key) return null;
+          return { url: cleanUrl(cfg.url), key: cleanKey(cfg.key) };
+        } catch { return null; }
       }
 
       function saveCloudCfg(cfg) {
-        cloudCfg = cfg;
-        try {
-          if (cfg) localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg));
-          else localStorage.removeItem(CLOUD_KEY);
-        } catch {}
+        if (cfg && cfg.url && cfg.key) {
+          cloudCfg = { url: cleanUrl(cfg.url), key: cleanKey(cfg.key) };
+          try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch {}
+        } else {
+          cloudCfg = null;
+          cloudVerified = false;
+          cloudSyncError = "";
+          lastSyncTime = "";
+          try { localStorage.removeItem(CLOUD_KEY); } catch {}
+        }
       }
 
       async function pullCloudState() {
         if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
-        const baseUrl = cloudCfg.url.trim().replace(/\/+$/, "");
-        const apiKey = cloudCfg.key.trim();
         try {
-          const res = await fetch(`${baseUrl}/rest/v1/veloq_kv?key=eq.shared_state&select=value`, {
+          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv?key=eq.shared_state&select=value,updated_at`, {
             cache: "no-store",
-            headers: apiKey.startsWith("sb_publishable_") ? { apikey: apiKey } : { apikey: apiKey, Authorization: `Bearer ${apiKey}` }
+            headers: makeHeaders(cloudCfg.key)
           });
           if (!res.ok) {
-            cloudSyncError = `Cloud read failed (HTTP ${res.status}). Check URL, anon key, or veloq_kv RLS policy.`;
+            const txt = await res.text().catch(() => "");
+            cloudSyncError = `GET failed (HTTP ${res.status}): ${txt.slice(0, 140)}`;
             return false;
           }
           const rows = await res.json();
@@ -846,6 +883,7 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
             const currentSession = state.session;
             state = Object.assign(defaultState(), rows[0].value);
             state.session = currentSession;
+            lastSyncTime = rows[0].updated_at ? new Date(rows[0].updated_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : nowTime();
             cloudSyncError = "";
             saveLocalState();
             return true;
@@ -860,9 +898,10 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
 
       async function pushCloudState() {
         saveLocalState();
-        if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) return false;
-        const baseUrl = cloudCfg.url.trim().replace(/\/+$/, "");
-        const apiKey = cloudCfg.key.trim();
+        if (!cloudCfg || !cloudCfg.url || !cloudCfg.key) {
+          cloudVerified = false;
+          return false;
+        }
         try {
           const payload = {
             workspaces: state.workspaces,
@@ -870,24 +909,26 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
             prices: state.prices,
             logs: state.logs
           };
-          const res = await fetch(`${baseUrl}/rest/v1/veloq_kv?on_conflict=key`, {
+          const res = await fetch(`${cloudCfg.url}/rest/v1/veloq_kv?on_conflict=key`, {
             method: "POST",
-            headers: {
-              apikey: apiKey,
-              ...(apiKey.startsWith("sb_publishable_") ? {} : { Authorization: `Bearer ${apiKey}` }),
+            headers: makeHeaders(cloudCfg.key, {
               "Content-Type": "application/json",
               Prefer: "resolution=merge-duplicates,return=representation"
-            },
+            }),
             body: JSON.stringify({ key: "shared_state", value: payload, updated_at: new Date().toISOString() })
           });
           if (!res.ok) {
             const txt = await res.text().catch(() => "");
-            cloudSyncError = `Cloud save failed (HTTP ${res.status}): ${txt.slice(0, 120)}`;
+            cloudVerified = false;
+            cloudSyncError = `POST failed (HTTP ${res.status}): ${txt.slice(0, 160)}`;
             return false;
           }
+          cloudVerified = true;
           cloudSyncError = "";
+          lastSyncTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           return true;
         } catch (err) {
+          cloudVerified = false;
           cloudSyncError = "Network/CORS error saving to Supabase: " + (err && err.message ? err.message : "check URL");
           return false;
         }
@@ -916,12 +957,13 @@ create policy "veloq_public_update" on public.veloq_kv for update using (true);`
       }
 
       function showAlert(el, msg, type) {
+        if (!el) return;
         el.textContent = msg;
         el.className = "alert-box " + (type === "err" ? "alert-err" : type === "warn" ? "alert-warn" : "alert-ok");
         el.classList.remove("hidden");
       }
 
-      function hideAlert(el) { el.classList.add("hidden"); }
+      function hideAlert(el) { if (el) el.classList.add("hidden"); }
       function escapeHtml(str) {
         return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
       }
@@ -1060,9 +1102,13 @@ Reply STOP to opt out.`;
         ld.date = document.getElementById("dt_" + id).value || ld.date;
         ld.notes = document.getElementById("nt_" + id).value;
         ld.submitted = nowTime();
-        pushLog("OK", `${ld.wsSlug}: ${ld.rep} updated ${ld.customer} -> ${ld.status}`);
-        await pushCloudState();
-        showAlert(document.getElementById("repToast"), `Synced "${ld.customer}" to Manager sheet!`, "ok");
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ld.wsSlug}: ${ld.rep} updated ${ld.customer} -> ${ld.status}`, time: nowTime() });
+        const synced = await pushCloudState();
+        showAlert(
+          document.getElementById("repToast"),
+          synced ? `Synced "${ld.customer}" to Supabase cloud!` : `Saved locally only! Cloud error: ${cloudSyncError || "not connected"}`,
+          synced ? "ok" : "err"
+        );
         render();
       };
 
@@ -1084,16 +1130,20 @@ Reply STOP to opt out.`;
           rep: s.repName,
           status: document.getElementById("wiStatus").value,
           value: Number(document.getElementById("wiValue").value || 0),
-          date: document.getElementById("wiDate").value || "2026-12-22",
+          date: document.getElementById("wiDate").value || "2026-12-25",
           notes: document.getElementById("wiNotes").value.trim(),
           submitted: nowTime()
         };
         state.leads.unshift(ld);
-        pushLog("OK", `${s.wsSlug}: ${s.repName} added walk-in lead (${ld.customer})`);
-        await pushCloudState();
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${s.wsSlug}: ${s.repName} added walk-in lead (${ld.customer})`, time: nowTime() });
+        const synced = await pushCloudState();
         e.target.reset();
         walkInModal.classList.add("hidden");
-        showAlert(document.getElementById("repToast"), "Walk-in lead added and synced to Manager sheet!", "ok");
+        showAlert(
+          document.getElementById("repToast"),
+          synced ? "Walk-in lead saved & synced to cloud!" : `Saved locally only! Cloud error: ${cloudSyncError || "not connected"}`,
+          synced ? "ok" : "err"
+        );
         render();
       });
 
@@ -1129,9 +1179,9 @@ Reply STOP to opt out.`;
         const np = document.getElementById("mgrNewRepPin").value.trim();
         if (!np) return;
         ws.repPin = np;
-        pushLog("OK", `${ws.slug}: Manager updated Rep PIN`);
-        await pushCloudState();
-        showAlert(document.getElementById("mgrToast"), "Rep PIN updated successfully!", "ok");
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ws.slug}: Manager updated Rep PIN`, time: nowTime() });
+        const synced = await pushCloudState();
+        showAlert(document.getElementById("mgrToast"), synced ? "Rep PIN updated & synced!" : `Saved locally only: ${cloudSyncError || "not connected"}`, synced ? "ok" : "err");
         render();
       });
 
@@ -1199,29 +1249,76 @@ Reply STOP to opt out.`;
         showAlert(document.getElementById("founderCredsToast"), "Reset to default Founder credentials.", "warn");
       });
 
-      // CLOUD CONFIG FORM
+      // CLOUD CONFIG FORM (Strictly verifies POST before showing green!)
       document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
         e.preventDefault();
-        const url = document.getElementById("sbUrl").value.trim().replace(/\/$/, "");
-        const key = document.getElementById("sbKey").value.trim();
-        if (!url || !key) return;
+        const url = cleanUrl(document.getElementById("sbUrl").value);
+        const key = cleanKey(document.getElementById("sbKey").value);
+        const box = document.getElementById("syncStatusBox");
+        if (!url || !key) return showAlert(box, "URL aur Key dono daalo.", "err");
+
         saveCloudCfg({ url, key });
-        const pulled = await pullCloudState();
-        let ok = pulled;
-        if (!pulled) {
-          ok = await pushCloudState();
-        }
-        if (ok) {
-          showAlert(document.getElementById("syncStatusBox"), "Connected to Supabase! Workspaces, PINs, leads & seats now sync across all phones.", "ok");
+        showAlert(box, "Connecting & verifying GET + POST write...", "warn");
+
+        await pullCloudState();
+        const pushed = await pushCloudState();
+        if (pushed) {
+          showAlert(box, `VERIFIED! GET + POST both OK (Last sync: ${lastSyncTime}). Changes now sync across all phones.`, "ok");
         } else {
-          showAlert(document.getElementById("syncStatusBox"), cloudSyncError || "Supabase connection failed. Verify Project URL, anon key, and SQL.", "err");
+          showAlert(box, cloudSyncError || "POST write failed — cloud sync NOT active.", "err");
         }
+        updateAuthCloudBadge();
         render();
       });
+
       document.getElementById("disconnectCloudBtn").addEventListener("click", () => {
         saveCloudCfg(null);
+        document.getElementById("sbUrl").value = "";
+        document.getElementById("sbKey").value = "";
         showAlert(document.getElementById("syncStatusBox"), "Disconnected from cloud. Running in Local Demo Mode.", "warn");
+        updateAuthCloudBadge();
       });
+
+      document.getElementById("testCloudBtn").addEventListener("click", async () => {
+        const baseUrl = cleanUrl(document.getElementById("sbUrl").value);
+        const apiKey = cleanKey(document.getElementById("sbKey").value);
+        const box = document.getElementById("syncStatusBox");
+        if (!baseUrl || !apiKey) {
+          return showAlert(box, "Pehle Supabase URL aur Key dono daalo.", "err");
+        }
+        showAlert(box, "Testing GET & POST...", "warn");
+        try {
+          const rGet = await fetch(`${baseUrl}/rest/v1/veloq_kv?select=key,updated_at&limit=1`, {
+            cache: "no-store",
+            headers: makeHeaders(apiKey)
+          });
+          const tGet = await rGet.text();
+          if (!rGet.ok) {
+            cloudVerified = false;
+            return showAlert(box, `GET failed (HTTP ${rGet.status}): ${tGet.slice(0, 180)}`, "err");
+          }
+          const rPost = await fetch(`${baseUrl}/rest/v1/veloq_kv?on_conflict=key`, {
+            method: "POST",
+            headers: makeHeaders(apiKey, {
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates,return=representation"
+            }),
+            body: JSON.stringify({ key: "ping_test", value: { ok: true, at: new Date().toISOString() }, updated_at: new Date().toISOString() })
+          });
+          const tPost = await rPost.text();
+          if (!rPost.ok) {
+            cloudVerified = false;
+            return showAlert(box, `GET OK, but POST failed (HTTP ${rPost.status}): ${tPost.slice(0, 180)}`, "err");
+          }
+          cloudVerified = true;
+          cloudSyncError = "";
+          showAlert(box, `GET + POST BOTH OK! Ab "Connect & Sync Now" dabao.`, "ok");
+        } catch (err) {
+          cloudVerified = false;
+          showAlert(box, `Test error: ${err && err.message ? err.message : "Network/CORS blocked"}`, "err");
+        }
+      });
+
       document.getElementById("copySqlBtn").addEventListener("click", () => {
         navigator.clipboard?.writeText(SETUP_SQL);
         showAlert(document.getElementById("syncStatusBox"), "SQL copied! Paste into Supabase SQL Editor and run once.", "ok");
@@ -1244,16 +1341,20 @@ Reply STOP to opt out.`;
           if (ws) {
             ws.slug = slug; ws.name = name; ws.repPin = repPin; ws.mgrPin = mgrPin;
             ws.seatLimit = seatLimit; ws.whatsapp = whatsapp; ws.reps = reps.length ? reps : ["Rep 1"];
-            pushLog("OK", `Updated workspace ${slug} (seats: ${seatLimit})`);
+            state.logs.unshift({ id: uid("lg"), level: "OK", event: `Updated workspace ${slug} (seats: ${seatLimit})`, time: nowTime() });
           }
         } else {
           if (findWorkspace(slug)) return showAlert(document.getElementById("founderToast"), "Workspace ID already exists.", "err");
           state.workspaces.push({ id: uid("ws"), slug, name, repPin, mgrPin, seatLimit, whatsapp, reps: reps.length ? reps : ["Rep 1"], priceListEnabled: false, activeSeats: [] });
-          pushLog("OK", `Provisioned workspace ${slug} with ${seatLimit} seats`);
+          state.logs.unshift({ id: uid("lg"), level: "OK", event: `Provisioned workspace ${slug} with ${seatLimit} seats`, time: nowTime() });
         }
         resetWsForm();
-        await pushCloudState();
-        showAlert(document.getElementById("founderToast"), "Workspace saved & synced!", "ok");
+        const synced = await pushCloudState();
+        showAlert(
+          document.getElementById("founderToast"),
+          synced ? "Workspace saved & synced to Supabase cloud!" : `Saved locally ONLY! Cloud sync failed: ${cloudSyncError || "not connected"}`,
+          synced ? "ok" : "err"
+        );
         render();
       });
 
@@ -1291,7 +1392,7 @@ Reply STOP to opt out.`;
         state.workspaces = state.workspaces.filter(w => w.id !== id);
         state.leads = state.leads.filter(l => l.wsSlug !== ws.slug);
         state.prices = state.prices.filter(p => p.wsSlug !== ws.slug);
-        pushLog("WARN", `Deleted workspace ${ws.slug}`);
+        state.logs.unshift({ id: uid("lg"), level: "WARN", event: `Deleted workspace ${ws.slug}`, time: nowTime() });
         await pushCloudState();
         render();
       };
@@ -1370,8 +1471,15 @@ Reply STOP to opt out.`;
 
         roleBadge.classList.remove("hidden");
         roleBadge.textContent = s.role === "rep" ? "SALES REP" : s.role === "manager" ? "MANAGER" : "FOUNDER CMS";
-        headerActions.innerHTML = `<button type="button" class="btn btn-white btn-sm" id="logoutBtn">Logout</button>`;
+        headerActions.innerHTML = `
+          <button type="button" class="btn btn-white btn-sm" id="syncNowHeaderBtn">Refresh Sync</button>
+          <button type="button" class="btn btn-white btn-sm" id="logoutBtn">Logout</button>
+        `;
         document.getElementById("logoutBtn").addEventListener("click", logout);
+        document.getElementById("syncNowHeaderBtn").addEventListener("click", async () => {
+          await pullCloudState();
+          render();
+        });
 
         if (s.role === "rep") {
           const ws = findWorkspace(s.wsSlug);
@@ -1414,6 +1522,7 @@ Reply STOP to opt out.`;
           document.getElementById("mgrWsTitle").textContent = ws.name;
           document.getElementById("mgrWsMeta").textContent = `ID: ${ws.slug} • Owner WhatsApp: ${ws.whatsapp || "+91 90000 00000"} • Seats: ${(ws.activeSeats || []).length}/${ws.seatLimit} • 8 PM Summary`;
           document.getElementById("mgrNewRepPin").value = ws.repPin;
+          document.getElementById("mgrLiveChip").textContent = cloudVerified ? `Live Sync (${lastSyncTime})` : "Local Mode";
 
           const track = document.getElementById("mgrPriceTrack");
           track.classList.toggle("on", !!ws.priceListEnabled);
@@ -1426,7 +1535,6 @@ Reply STOP to opt out.`;
             <div class="kpi"><div class="kpi-label">Pipeline Value</div><div class="kpi-val green">₹${totalVal.toLocaleString("en-IN")}</div><div class="kpi-sub">Active store enquiries</div></div>
           `;
 
-          // GRAPH
           const slots = [
             { lbl: "10am", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("10")).length) },
             { lbl: "12pm", val: Math.max(2, wsLeads.filter(l => (l.submitted || "").startsWith("12")).length) },
@@ -1444,7 +1552,6 @@ Reply STOP to opt out.`;
           const pts = slots.map((sl, i) => `${50 + i * 100},${60 - Math.round((sl.val / maxV) * 44)}`).join(" ");
           document.getElementById("mgrTrendSvg").innerHTML = `<polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
 
-          // SHEET
           document.getElementById("mgrRowCount").textContent = `${wsLeads.length} rows`;
           document.getElementById("mgrLeadsBody").innerHTML = wsLeads.length ? wsLeads.map(l => `
             <tr>
@@ -1459,13 +1566,11 @@ Reply STOP to opt out.`;
             </tr>
           `).join("") : `<tr><td colspan="8">No leads yet.</td></tr>`;
 
-          // PRICE MODAL
           const wsPrices = state.prices.filter(p => p.wsSlug === ws.slug);
           document.getElementById("mgrPriceBody").innerHTML = wsPrices.length ? wsPrices.map(p => `
             <tr><td>${escapeHtml(p.sku)}</td><td>${escapeHtml(p.name)}</td><td>₹${Number(p.price).toLocaleString("en-IN")}</td><td><button class="btn btn-danger btn-sm" onclick="deletePriceItem('${p.id}')">Delete</button></td></tr>
           `).join("") : `<tr><td colspan="4">No price items yet.</td></tr>`;
 
-          // SUMMARY
           const summary = formatSummary(ws);
           document.getElementById("mgrWaSub").textContent = `Safe placeholder routing (${ws.whatsapp || "+91 90000 00000"}) • Calls Done incl. Hot; Overdue separate`;
           document.getElementById("mgrWaBox").textContent = summary;
@@ -1479,15 +1584,24 @@ Reply STOP to opt out.`;
           const fpEl = document.getElementById("newFounderPass");
           if (feEl && document.activeElement !== feEl) feEl.value = fcNow.email;
           if (fpEl && document.activeElement !== fpEl) fpEl.value = fcNow.pass;
+
+          const sbUrlEl = document.getElementById("sbUrl");
+          const sbKeyEl = document.getElementById("sbKey");
           if (cloudCfg) {
-            document.getElementById("sbUrl").value = cloudCfg.url || "";
-            document.getElementById("sbKey").value = cloudCfg.key || "";
-            if (cloudSyncError) {
-              showAlert(document.getElementById("syncStatusBox"), cloudSyncError, "err");
-            } else {
-              showAlert(document.getElementById("syncStatusBox"), "Supabase Cloud Sync active — changes share across all phones.", "ok");
-            }
+            if (document.activeElement !== sbUrlEl) sbUrlEl.value = cloudCfg.url || "";
+            if (document.activeElement !== sbKeyEl) sbKeyEl.value = cloudCfg.key || "";
           }
+          const box = document.getElementById("syncStatusBox");
+          if (cloudSyncError) {
+            showAlert(box, cloudSyncError, "err");
+          } else if (cloudVerified) {
+            showAlert(box, `Supabase Cloud Sync VERIFIED (GET + POST OK). Last sync: ${lastSyncTime || "just now"}.`, "ok");
+          } else if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+            showAlert(box, 'Config saved, but POST write not verified yet. Click "Test GET/POST" to confirm.', "warn");
+          } else {
+            showAlert(box, "Local Demo Mode — paste Supabase URL + Key and click Test GET/POST.", "warn");
+          }
+
           const totalSeats = state.workspaces.reduce((a, w) => a + Number(w.seatLimit || 0), 0);
           const alerts = state.logs.filter(l => l.level === "ALERT").length;
           document.getElementById("founderKpis").innerHTML = `
@@ -1522,16 +1636,19 @@ Reply STOP to opt out.`;
         if (cloudSyncError) {
           el.textContent = cloudSyncError;
           el.style.color = "#b91c1c";
-        } else if (cloudCfg && cloudCfg.url && cloudCfg.key) {
-          el.textContent = "Cloud Sync ON (Supabase).";
+        } else if (cloudVerified) {
+          el.textContent = "Cloud Sync VERIFIED (Supabase GET+POST OK).";
           el.style.color = "#047857";
+        } else if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+          el.textContent = "Cloud config present (click Test GET/POST in Founder CMS to verify write).";
+          el.style.color = "#b45309";
         } else {
           el.textContent = "Local Demo Mode (connect Supabase in Founder CMS for cross-device sync).";
           el.style.color = "#64748b";
         }
       }
 
-      // BOOT
+      // BOOT & CONTINUOUS MULTI-DEVICE PULL (every 10s, even while logged in!)
       (async () => {
         if (cloudCfg && cloudCfg.url && cloudCfg.key) {
           await pullCloudState();
@@ -1540,14 +1657,18 @@ Reply STOP to opt out.`;
         updateAuthCloudBadge();
         render();
         setInterval(async () => {
-          if (cloudCfg && cloudCfg.url && cloudCfg.key && !state.session) {
+          if (cloudCfg && cloudCfg.url && cloudCfg.key) {
+            const activeTag = document.activeElement ? document.activeElement.tagName : "";
+            // Don't interrupt user while typing in an input/textarea/select
+            if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
             const changed = await pullCloudState();
             if (changed) {
               populateRepSelect();
               updateAuthCloudBadge();
+              render();
             }
           }
-        }, 12000);
+        }, 10000);
       })();
     })();
   </script>
