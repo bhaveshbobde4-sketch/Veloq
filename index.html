@@ -631,8 +631,9 @@
             </div>
             <div class="grid-2" style="gap:10px">
               <div class="field"><label>Rep Seat Limit</label><input id="wsSeatLimit" type="number" min="1" max="50" value="3" required /></div>
-              <div class="field"><label>Owner WhatsApp</label><input id="wsWhatsapp" value="+91 90000 00000" /></div>
+              <div class="field"><label>Manager Seat Limit</label><input id="wsMgrSeatLimit" type="number" min="1" max="20" value="1" required /></div>
             </div>
+            <div class="field"><label>Owner WhatsApp</label><input id="wsWhatsapp" value="+91 90000 00000" /></div>
             <div class="field">
               <label>Rep Names (comma-separated)</label>
               <input id="wsReps" value="Rahul, Priya, Aman" required />
@@ -645,9 +646,31 @@
         </div>
 
         <div class="card">
-          <div class="card-title">System Health & Error Logs</div>
-          <div class="card-sub">Seat-limit blocks, workspace changes, and sync alerts</div>
-          <div id="auditLogsList"></div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
+            <div>
+              <div class="card-title">System Health & Error Logs</div>
+              <div class="card-sub">Seat-limit blocks, workspace changes, and sync alerts • <span id="logsCountMeta">0 logs</span></div>
+            </div>
+            <div class="row-actions" style="align-items:center">
+              <select id="logDeleteRange" style="width:auto;padding:7px 10px;font-size:12px;border-radius:8px">
+                <option value="24h">Older than 24 hours</option>
+                <option value="7d">Older than 7 days</option>
+                <option value="1m">Older than 1 month</option>
+                <option value="2m">Older than 2 months</option>
+                <option value="ok">All OK logs only</option>
+                <option value="all">All time (clear all)</option>
+              </select>
+              <button type="button" class="btn btn-danger btn-sm" id="deleteLogsRangeBtn">Delete</button>
+            </div>
+          </div>
+          <div class="row-actions" style="margin-bottom:10px;align-items:center;justify-content:space-between">
+            <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:12px;color:var(--muted)">
+              <input type="checkbox" id="selectAllLogsChk" style="width:auto" /> Select all visible
+            </label>
+            <button type="button" class="btn btn-white btn-sm hidden" id="deleteSelectedLogsBtn">Delete Selected (0)</button>
+          </div>
+          <div id="logsToast" class="alert-box hidden"></div>
+          <div id="auditLogsList" style="max-height:380px;overflow-y:auto;padding-right:4px"></div>
         </div>
       </div>
 
@@ -745,7 +768,7 @@
       // Optional: paste your verified Supabase URL & Key here so ALL devices auto-connect without manual typing.
       const DEFAULT_CLOUD = {
         url: "https://dsecsflldnajroikrgcd.supabase.co",
-        key: "sb_publishable_8Cyshz0JHI7llfudltJkAg_NMN7wKCR" // <-- paste your verified sb_publishable_... or eyJ... key here if desired
+        key: "" // <-- paste your verified sb_publishable_... or eyJ... key here if desired
       };
 
       const DEFAULT_FOUNDER_CREDS = { email: "admin@veloq.in", pass: "veloq123" };
@@ -799,10 +822,12 @@ grant select, insert, update on table public.veloq_kv to anon, authenticated;`;
               repPin: "1122",
               mgrPin: "4455",
               seatLimit: 3,
+              mgrSeatLimit: 1,
               reps: ["Rahul", "Priya", "Aman"],
               whatsapp: "+91 90000 00000",
               priceListEnabled: false,
-              activeSeats: []
+              activeSeats: [],
+              activeMgrSeats: []
             }
           ],
           leads: [
@@ -827,6 +852,7 @@ grant select, insert, update on table public.veloq_kv to anon, authenticated;`;
       let state = loadLocalState();
       let cloudCfg = loadCloudCfg() || (DEFAULT_CLOUD.url && DEFAULT_CLOUD.key ? { url: cleanUrl(DEFAULT_CLOUD.url), key: cleanKey(DEFAULT_CLOUD.key) } : null);
       let repFilter = "All";
+      let selectedLogIds = new Set();
       let cloudSyncError = "";
       let cloudVerified = false;   // ONLY true after a real POST/UPSERT succeeds!
       let lastSyncTime = "";
@@ -934,9 +960,13 @@ grant select, insert, update on table public.veloq_kv to anon, authenticated;`;
         }
       }
 
+      function makeLog(level, event) {
+        return { id: uid("lg"), level, event, time: nowTime(), ts: Date.now() };
+      }
+
       function pushLog(level, event) {
-        state.logs.unshift({ id: uid("lg"), level, event, time: nowTime() });
-        state.logs = state.logs.slice(0, 30);
+        state.logs.unshift(makeLog(level, event));
+        state.logs = state.logs.slice(0, 500);
         pushCloudState();
       }
 
@@ -1058,8 +1088,21 @@ Reply STOP to opt out.`;
         const ws = findWorkspace(slug);
         if (!ws) return showAlert(authMsg, "Workspace not found.", "err");
         if (String(ws.mgrPin) !== pin) return showAlert(authMsg, "Invalid Manager PIN.", "err");
+
+        const devId = getDeviceId();
+        const mgrLimit = Number(ws.mgrSeatLimit || 1);
+        ws.activeMgrSeats = ws.activeMgrSeats || [];
+        const existing = ws.activeMgrSeats.find(s => s.deviceId === devId);
+        if (!existing && ws.activeMgrSeats.length >= mgrLimit) {
+          pushLog("ALERT", `Manager seat limit (${mgrLimit}) exceeded on ${ws.slug}`);
+          return showAlert(authMsg, `Manager seat limit reached (${mgrLimit} active device${mgrLimit > 1 ? "s" : ""}). Contact Founder CMS.`, "err");
+        }
+        const label = navigator.platform || "Manager Browser";
+        if (!existing) ws.activeMgrSeats.push({ deviceId: devId, label, since: nowTime() });
+        else { existing.label = label; existing.since = nowTime(); }
+
         state.session = { role: "manager", wsSlug: ws.slug };
-        saveLocalState();
+        await pushCloudState();
         render();
       });
 
@@ -1102,7 +1145,7 @@ Reply STOP to opt out.`;
         ld.date = document.getElementById("dt_" + id).value || ld.date;
         ld.notes = document.getElementById("nt_" + id).value;
         ld.submitted = nowTime();
-        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ld.wsSlug}: ${ld.rep} updated ${ld.customer} -> ${ld.status}`, time: nowTime() });
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ld.wsSlug}: ${ld.rep} updated ${ld.customer} -> ${ld.status}`, time: nowTime(), ts: Date.now() });
         const synced = await pushCloudState();
         showAlert(
           document.getElementById("repToast"),
@@ -1135,7 +1178,7 @@ Reply STOP to opt out.`;
           submitted: nowTime()
         };
         state.leads.unshift(ld);
-        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${s.wsSlug}: ${s.repName} added walk-in lead (${ld.customer})`, time: nowTime() });
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${s.wsSlug}: ${s.repName} added walk-in lead (${ld.customer})`, time: nowTime(), ts: Date.now() });
         const synced = await pushCloudState();
         e.target.reset();
         walkInModal.classList.add("hidden");
@@ -1179,7 +1222,7 @@ Reply STOP to opt out.`;
         const np = document.getElementById("mgrNewRepPin").value.trim();
         if (!np) return;
         ws.repPin = np;
-        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ws.slug}: Manager updated Rep PIN`, time: nowTime() });
+        state.logs.unshift({ id: uid("lg"), level: "OK", event: `${ws.slug}: Manager updated Rep PIN`, time: nowTime(), ts: Date.now() });
         const synced = await pushCloudState();
         showAlert(document.getElementById("mgrToast"), synced ? "Rep PIN updated & synced!" : `Saved locally only: ${cloudSyncError || "not connected"}`, synced ? "ok" : "err");
         render();
@@ -1333,6 +1376,7 @@ Reply STOP to opt out.`;
         const repPin = document.getElementById("wsRepPin").value.trim();
         const mgrPin = document.getElementById("wsMgrPin").value.trim();
         const seatLimit = Math.max(1, Number(document.getElementById("wsSeatLimit").value || 3));
+        const mgrSeatLimit = Math.max(1, Number(document.getElementById("wsMgrSeatLimit").value || 1));
         const whatsapp = document.getElementById("wsWhatsapp").value.trim();
         const reps = document.getElementById("wsReps").value.split(",").map(r => r.trim()).filter(Boolean);
 
@@ -1340,13 +1384,14 @@ Reply STOP to opt out.`;
           const ws = state.workspaces.find(w => w.id === editId);
           if (ws) {
             ws.slug = slug; ws.name = name; ws.repPin = repPin; ws.mgrPin = mgrPin;
-            ws.seatLimit = seatLimit; ws.whatsapp = whatsapp; ws.reps = reps.length ? reps : ["Rep 1"];
-            state.logs.unshift({ id: uid("lg"), level: "OK", event: `Updated workspace ${slug} (seats: ${seatLimit})`, time: nowTime() });
+            ws.seatLimit = seatLimit; ws.mgrSeatLimit = mgrSeatLimit; ws.whatsapp = whatsapp; ws.reps = reps.length ? reps : ["Rep 1"];
+            ws.activeMgrSeats = ws.activeMgrSeats || [];
+            state.logs.unshift({ id: uid("lg"), level: "OK", event: `Updated workspace ${slug} (Rep seats: ${seatLimit}, Mgr seats: ${mgrSeatLimit})`, time: nowTime(), ts: Date.now() });
           }
         } else {
           if (findWorkspace(slug)) return showAlert(document.getElementById("founderToast"), "Workspace ID already exists.", "err");
-          state.workspaces.push({ id: uid("ws"), slug, name, repPin, mgrPin, seatLimit, whatsapp, reps: reps.length ? reps : ["Rep 1"], priceListEnabled: false, activeSeats: [] });
-          state.logs.unshift({ id: uid("lg"), level: "OK", event: `Provisioned workspace ${slug} with ${seatLimit} seats`, time: nowTime() });
+          state.workspaces.push({ id: uid("ws"), slug, name, repPin, mgrPin, seatLimit, mgrSeatLimit, whatsapp, reps: reps.length ? reps : ["Rep 1"], priceListEnabled: false, activeSeats: [], activeMgrSeats: [] });
+          state.logs.unshift({ id: uid("lg"), level: "OK", event: `Provisioned workspace ${slug} (Rep seats: ${seatLimit}, Mgr seats: ${mgrSeatLimit})`, time: nowTime(), ts: Date.now() });
         }
         resetWsForm();
         const synced = await pushCloudState();
@@ -1367,6 +1412,7 @@ Reply STOP to opt out.`;
         document.getElementById("wsRepPin").value = "1122";
         document.getElementById("wsMgrPin").value = "4455";
         document.getElementById("wsSeatLimit").value = "3";
+        document.getElementById("wsMgrSeatLimit").value = "1";
         document.getElementById("wsReps").value = "Rahul, Priya, Aman";
       }
 
@@ -1380,11 +1426,102 @@ Reply STOP to opt out.`;
         document.getElementById("wsRepPin").value = ws.repPin;
         document.getElementById("wsMgrPin").value = ws.mgrPin;
         document.getElementById("wsSeatLimit").value = ws.seatLimit;
+        document.getElementById("wsMgrSeatLimit").value = ws.mgrSeatLimit || 1;
         document.getElementById("wsWhatsapp").value = ws.whatsapp || "";
         document.getElementById("wsReps").value = (ws.reps || []).join(", ");
         document.getElementById("wsCancelEdit").classList.remove("hidden");
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
+
+      function updateSelectedLogsUI() {
+        const btn = document.getElementById("deleteSelectedLogsBtn");
+        if (!btn) return;
+        const cnt = selectedLogIds.size;
+        btn.textContent = `Delete Selected (${cnt})`;
+        btn.classList.toggle("hidden", cnt === 0);
+        const selAll = document.getElementById("selectAllLogsChk");
+        if (selAll) {
+          selAll.checked = state.logs.length > 0 && state.logs.every(l => selectedLogIds.has(l.id));
+        }
+      }
+
+      window.toggleLogSelect = function(id, checked) {
+        if (checked) selectedLogIds.add(id);
+        else selectedLogIds.delete(id);
+        updateSelectedLogsUI();
+      };
+
+      window.deleteSingleLog = async function(id) {
+        state.logs = state.logs.filter(l => l.id !== id);
+        selectedLogIds.delete(id);
+        await pushCloudState();
+        render();
+      };
+
+      document.getElementById("selectAllLogsChk").addEventListener("change", e => {
+        if (e.target.checked) state.logs.forEach(l => selectedLogIds.add(l.id));
+        else selectedLogIds.clear();
+        render();
+      });
+
+      document.getElementById("deleteSelectedLogsBtn").addEventListener("click", async () => {
+        if (!selectedLogIds.size) return;
+        const count = selectedLogIds.size;
+        if (!confirm(`Delete ${count} selected log${count > 1 ? "s" : ""}?`)) return;
+        state.logs = state.logs.filter(l => !selectedLogIds.has(l.id));
+        selectedLogIds.clear();
+        const synced = await pushCloudState();
+        showAlert(document.getElementById("logsToast"), `Deleted ${count} selected log${count > 1 ? "s" : ""}${synced ? " & synced to cloud!" : " (saved locally)."}`, synced ? "ok" : "warn");
+        render();
+      });
+
+      document.getElementById("deleteLogsRangeBtn").addEventListener("click", async () => {
+        const range = document.getElementById("logDeleteRange").value;
+        const now = Date.now();
+        const before = state.logs.length;
+        if (before === 0) return showAlert(document.getElementById("logsToast"), "No logs to delete.", "warn");
+
+        const labels = {
+          "24h": "older than 24 hours",
+          "7d": "older than 7 days",
+          "1m": "older than 1 month (30 days)",
+          "2m": "older than 2 months (60 days)",
+          "ok": "all OK logs",
+          "all": "ALL logs (all time)"
+        };
+        if (!confirm(`Delete ${labels[range] || range}?`)) return;
+
+        const cutoffMap = {
+          "24h": 24 * 60 * 60 * 1000,
+          "7d": 7 * 24 * 60 * 60 * 1000,
+          "1m": 30 * 24 * 60 * 60 * 1000,
+          "2m": 60 * 24 * 60 * 60 * 1000
+        };
+
+        if (range === "all") {
+          state.logs = [];
+        } else if (range === "ok") {
+          state.logs = state.logs.filter(l => l.level !== "OK");
+        } else {
+          const cutoff = now - cutoffMap[range];
+          state.logs = state.logs.filter(l => {
+            const logTs = typeof l.ts === "number" ? l.ts : now;
+            return logTs > cutoff;
+          });
+        }
+
+        // prune selectedLogIds
+        const validIds = new Set(state.logs.map(l => l.id));
+        selectedLogIds = new Set([...selectedLogIds].filter(id => validIds.has(id)));
+
+        const removed = before - state.logs.length;
+        if (removed === 0) {
+          return showAlert(document.getElementById("logsToast"), `0 logs matched (${labels[range]}). Nothing deleted.`, "warn");
+        }
+        const synced = await pushCloudState();
+        showAlert(document.getElementById("logsToast"), `Deleted ${removed} log${removed > 1 ? "s" : ""}${synced ? " & synced to cloud!" : " (saved locally)."}`, synced ? "ok" : "warn");
+        render();
+      });
 
       window.deleteWorkspace = async function(id) {
         const ws = state.workspaces.find(w => w.id === id);
@@ -1392,7 +1529,7 @@ Reply STOP to opt out.`;
         state.workspaces = state.workspaces.filter(w => w.id !== id);
         state.leads = state.leads.filter(l => l.wsSlug !== ws.slug);
         state.prices = state.prices.filter(p => p.wsSlug !== ws.slug);
-        state.logs.unshift({ id: uid("lg"), level: "WARN", event: `Deleted workspace ${ws.slug}`, time: nowTime() });
+        state.logs.unshift({ id: uid("lg"), level: "WARN", event: `Deleted workspace ${ws.slug}`, time: nowTime(), ts: Date.now() });
         await pushCloudState();
         render();
       };
@@ -1520,7 +1657,7 @@ Reply STOP to opt out.`;
 
           headerSub.textContent = `Store Manager • ${ws.name}`;
           document.getElementById("mgrWsTitle").textContent = ws.name;
-          document.getElementById("mgrWsMeta").textContent = `ID: ${ws.slug} • Owner WhatsApp: ${ws.whatsapp || "+91 90000 00000"} • Seats: ${(ws.activeSeats || []).length}/${ws.seatLimit} • 8 PM Summary`;
+          document.getElementById("mgrWsMeta").textContent = `ID: ${ws.slug} • Owner WhatsApp: ${ws.whatsapp || "+91 90000 00000"} • Rep Seats: ${(ws.activeSeats || []).length}/${ws.seatLimit} • Mgr Seats: ${(ws.activeMgrSeats || []).length}/${ws.mgrSeatLimit || 1} • 8 PM Summary`;
           document.getElementById("mgrNewRepPin").value = ws.repPin;
           document.getElementById("mgrLiveChip").textContent = cloudVerified ? `Live Sync (${lastSyncTime})` : "Local Mode";
 
@@ -1535,17 +1672,21 @@ Reply STOP to opt out.`;
             <div class="kpi"><div class="kpi-label">Pipeline Value</div><div class="kpi-val green">₹${totalVal.toLocaleString("en-IN")}</div><div class="kpi-sub">Active store enquiries</div></div>
           `;
 
+          function parseHour(str) {
+            const m = String(str || "").match(/^(\d{1,2}):/);
+            return m ? parseInt(m[1], 10) : -1;
+          }
           const slots = [
-            { lbl: "10am", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("10")).length) },
-            { lbl: "12pm", val: Math.max(2, wsLeads.filter(l => (l.submitted || "").startsWith("12")).length) },
-            { lbl: "2pm", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("14")).length) },
-            { lbl: "4pm", val: wsLeads.length },
-            { lbl: "6pm", val: Math.max(1, wsLeads.filter(l => (l.submitted || "").startsWith("18")).length) },
-            { lbl: "8pm", val: wsLeads.length }
+            { lbl: "10am", val: wsLeads.filter(l => { const h = parseHour(l.submitted); return h >= 0 && h < 12; }).length },
+            { lbl: "12pm", val: wsLeads.filter(l => { const h = parseHour(l.submitted); return h >= 12 && h < 14; }).length },
+            { lbl: "2pm", val: wsLeads.filter(l => { const h = parseHour(l.submitted); return h >= 14 && h < 16; }).length },
+            { lbl: "4pm", val: wsLeads.filter(l => { const h = parseHour(l.submitted); return h >= 16 && h < 18; }).length },
+            { lbl: "6pm", val: wsLeads.filter(l => { const h = parseHour(l.submitted); return h >= 18 && h < 20; }).length },
+            { lbl: "8pm+", val: wsLeads.filter(l => parseHour(l.submitted) >= 20).length }
           ];
           const maxV = Math.max(1, ...slots.map(x => x.val));
           document.getElementById("mgrBarChart").innerHTML = slots.map(sl => {
-            const h = Math.round((sl.val / maxV) * 86);
+            const h = sl.val === 0 ? 0 : Math.max(6, Math.round((sl.val / maxV) * 86));
             return `<div class="bar-col"><span class="bar-num">${sl.val}</span><div class="bar-rect" style="height:${h}px"></div><span class="bar-lbl">${sl.lbl}</span></div>`;
           }).join("");
 
@@ -1602,7 +1743,7 @@ Reply STOP to opt out.`;
             showAlert(box, "Local Demo Mode — paste Supabase URL + Key and click Test GET/POST.", "warn");
           }
 
-          const totalSeats = state.workspaces.reduce((a, w) => a + Number(w.seatLimit || 0), 0);
+          const totalSeats = state.workspaces.reduce((a, w) => a + Number(w.seatLimit || 0) + Number(w.mgrSeatLimit || 1), 0);
           const alerts = state.logs.filter(l => l.level === "ALERT").length;
           document.getElementById("founderKpis").innerHTML = `
             <div class="kpi"><div class="kpi-label">Workspaces</div><div class="kpi-val">${state.workspaces.length}</div></div>
@@ -1614,7 +1755,7 @@ Reply STOP to opt out.`;
             <tr>
               <td><strong>${escapeHtml(w.name)}</strong><div style="font-size:11px;color:var(--muted)">${escapeHtml(w.whatsapp || "")}</div></td>
               <td>${escapeHtml(w.slug)}</td>
-              <td>${(w.activeSeats || []).length}/${w.seatLimit}</td>
+              <td>R:${(w.activeSeats || []).length}/${w.seatLimit}<br><span style="font-size:11px;color:var(--muted)">M:${(w.activeMgrSeats || []).length}/${w.mgrSeatLimit || 1}</span></td>
               <td>${escapeHtml((w.reps || []).join(", "))}</td>
               <td>R:${escapeHtml(w.repPin)} / M:${escapeHtml(w.mgrPin)}</td>
               <td><div class="row-actions">
@@ -1623,10 +1764,24 @@ Reply STOP to opt out.`;
               </div></td>
             </tr>
           `).join("");
-          document.getElementById("auditLogsList").innerHTML = state.logs.map(l => {
+          const logsMetaEl = document.getElementById("logsCountMeta");
+          if (logsMetaEl) logsMetaEl.textContent = `${state.logs.length} log${state.logs.length === 1 ? "" : "s"}`;
+          document.getElementById("auditLogsList").innerHTML = state.logs.length ? state.logs.map(l => {
             const cls = l.level === "ALERT" ? "b-alert" : l.level === "WARN" ? "b-warn" : "b-ok";
-            return `<div class="log-item"><div><span class="badge ${cls}">${escapeHtml(l.level)}</span> <span style="margin-left:6px">${escapeHtml(l.event)}</span></div><span style="color:var(--muted);font-size:11px;white-space:nowrap">${escapeHtml(l.time)}</span></div>`;
-          }).join("");
+            const checked = selectedLogIds.has(l.id) ? "checked" : "";
+            const dateStr = l.ts ? new Date(l.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + " " : "";
+            return `<div class="log-item" style="align-items:center">
+              <div style="display:flex;align-items:flex-start;gap:8px;min-width:0">
+                <input type="checkbox" style="width:auto;margin-top:3px;flex-shrink:0" ${checked} onchange="toggleLogSelect('${l.id}', this.checked)" />
+                <div style="min-width:0"><span class="badge ${cls}">${escapeHtml(l.level)}</span> <span style="margin-left:6px;word-break:break-word">${escapeHtml(l.event)}</span></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+                <span style="color:var(--muted);font-size:11px;white-space:nowrap">${escapeHtml(dateStr + (l.time || ""))}</span>
+                <button type="button" class="btn btn-white btn-sm" style="padding:2px 7px;font-size:11px" title="Delete log" onclick="deleteSingleLog('${l.id}')">✕</button>
+              </div>
+            </div>`;
+          }).join("") : `<div style="color:var(--muted);font-size:13px;padding:12px;text-align:center;border:1px dashed var(--border);border-radius:10px">No logs yet — clean!</div>`;
+          updateSelectedLogsUI();
         }
       }
 
